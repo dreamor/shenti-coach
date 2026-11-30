@@ -26,7 +26,7 @@ export const REQUIRED_FILES = [
   'scripts/present_output.mjs', 'scripts/lib/delivery.mjs',
   'scripts/ocr.swift', 'scripts/make_badge.mjs', 'scripts/package_skill.sh', 'scripts/verify_package.mjs',
   'scripts/training_state.mjs', 'scripts/blindspot_ledger.mjs',
-  'scripts/lib/input-boundary.mjs', 'scripts/vendor/mermaid.min.js',
+  'scripts/lib/input-boundary.mjs', 'scripts/lib/audit.mjs', 'scripts/vendor/mermaid.min.js',
   'scripts/tests/helpers.mjs', 'scripts/tests/package.test.mjs',
   'scripts/tests/output.test.mjs', 'examples/demo-spec.json', 'examples/demo-bigbang.png',
 ];
