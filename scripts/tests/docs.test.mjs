@@ -96,9 +96,9 @@ test('image-option teaching examples do not decide slope signs or conformity in 
   assert.match(playbooks, /独立“完整解答”区允许答案、选项判定与完整推导，不豁免前置讲解/);
 });
 
-test('eight modules apply to explanation; training replies stay in the current stage', () => {
+test('platform-neutral teaching keeps optional audit and answer safeguards', () => {
   const rule8 = skill.split('\n').find((line) => line.startsWith('8. **'));
-  const rule11 = skill.split('\n').find((line) => line.startsWith('11. **'));
+  const rule11 = skill.split('\n').find((line) => line.includes('**默认不解题**'));
   assert.match(rule8, /讲解区每题完整八模块/);
   assert.match(rule8, /解题模式的前置讲解/);
   assert.match(rule8, /训练模式每次只输出当前阶段/);
@@ -110,6 +110,24 @@ test('eight modules apply to explanation; training replies stay in the current s
   assert.match(modes, /每次回复只输出当前阶段/);
   assert.match(modes, /对汇总训练记录只检查/);
   assert.match(modes, /单次回复不为满足该闸门而补写未到的阶段/);
+});
+
+test('teaching protocol is text-first and optional tools do not block a reply', () => {
+  assert.match(skill, /核心教学只依赖题面和对话/);
+  assert.match(skill, /不以文件、图片、Node、浏览器、状态机或账本可用为前提/);
+  assert.match(skill, /讲解模式.*直接给短分析，不默认追问并等待/);
+  assert.match(skill, /出处按需/);
+  assert.match(modes, /不是新教学协议的必需条件/);
+});
+
+test('teaching links clues to judgments, premises and bounded recovery', () => {
+  assert.match(skill, /题面事实、由事实和规则推出的关系、额外模型假设/);
+  assert.match(skill, /检查范围更大不必然表示条件严格更强/);
+  assert.match(skill, /不要迎合.*预设标签/);
+  assert.match(skill, /引用学生出错的具体判断/);
+  assert.match(skill, /帮助过的题不能补记为无提示成功/);
+  assert.match(modes, /脚本接口未在本轮改动/);
+  assert.match(modes, /不修改.*历史|不修改历史|不.*伪造|不要擅改 phase\/history/);
 });
 
 test('example keeps navigation, condition sources and an implicit Q1/B1 goal', () => {
