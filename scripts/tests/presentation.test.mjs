@@ -51,6 +51,70 @@ MEDIA:/tmp/unverified-diagram.png
 看到对数先检查定义条件。
 `;
 
+// Regression fixture from the complete trial audit: H1 is optional; H2–H5 are all necessary.
+const complexExpression = 'f(x)=√(x−1)/[ln(x−2)·(x−4)·√(5−x)]';
+const complexAudit = `## 〇、题目复述与题型识别
+题目：已知函数 ${complexExpression}，求其定义域。
+学科：高中数学；题型：解答题；辽宁常用人教B版，版本不同请指出。
+30 秒速览：
+①这题在问什么：求函数有意义时自变量的允许范围，并写成区间。
+②最关键的触发词：“ln”“√”以及分式结构。
+③最容易踩的坑：只列根号、对数的定义条件，却漏掉分母不能为零。
+
+## 一、目标分析
+| 小问 | 问什么 | 从哪类条件入手 |
+| --- | --- | --- |
+| Q1 | 求函数定义域，并把允许取值写成区间（B1） | 从 C1 的结构和 H2、H3、H4、H5 的定义约束入手 |
+
+## 二、显性条件表
+| 编号 | 来源 | 条件原文 | 类型 | 触发词 | 对应知识点/定理 | 考纲与教材对应 |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 | 题干 | ${complexExpression} | 函数表达式 | √、ln、x−4 | 函数定义域及运算有意义的前提 | 课标要求：会结合表达式确定函数的定义域；教材：人教B版必修第一册第三章函数、必修第二册第四章指数函数、对数函数与幂函数（节次待核实）；内容：分母非零，偶次根式非负，对数真数为正 |
+
+| B 编号 | 小问 | 待填类型 | 判断依据 |
+| --- | --- | --- | --- |
+| B1 | Q1 | 区间 | 对照各定义约束取交集，不在作答卡预填最终区间 |
+
+## 三、隐含条件表
+| 编号 | 隐含条件 | 来源 | 类型 | 触发词 | 相关度 | 对应知识点 | 考纲与教材对应 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| H1 | x−1≥0；与其他更强定义约束比较，核对是否重复 | 由 C1 的分子 √(x−1) 触发 | 定义约束 | √(x−1) | 备用 | 偶次根式要求被开方数非负 | 课标要求：判断运算有意义的前提；教材：人教B版必修第一册第三章函数（节次待核实）；内容：分子中的平方根允许取零 |
+| H2 | x−2>0 | 由 C1 的 ln(x−2) 触发 | 定义约束 | ln | 核心 | 对数真数必须为正 | 课标要求：理解对数函数定义条件；教材：人教B版必修第二册第四章（原目录及节次待核实）；内容：对数真数取正值 |
+| H3 | ln(x−2)≠0 | 由 C1 中 ln(x−2) 所处的分母结构触发 | 非零约束 | ln(x−2) | 核心 | 分母不能为零 | 课标要求：确定函数定义域；教材：人教B版必修第一册第三章函数（节次待核实）；内容：定义条件与分母非零要同时满足 |
+| H4 | x−4≠0 | 由 C1 的分母因子 x−4 触发 | 非零约束 | x−4 | 核心 | 乘积分母中各因子不能为零 | 课标要求：检查代数运算前提；教材：人教B版必修第一册函数与代数运算主题（节次待核实）；内容：积非零需各因子非零 |
+| H5 | 5−x>0 | 由 C1 的分母 √(5−x) 触发 | 定义与非零约束 | √(5−x) | 核心 | 根式在分母时被开方数必须为正 | 课标要求：综合确定函数定义域；教材：人教B版必修第一册第三章函数（节次待核实）；内容：非负与分母非零合并为严格正值 |
+
+## 四、大爆炸展开图
+\`\`\`text
+题目
+└─ C1 函数表达式
+   ├─ H1 分子根式：非负（备用）
+   ├─ H2 对数真数：正值（核心）
+   ├─ H3 对数所在分母：非零（核心）
+   ├─ H4 线性分母：非零（核心）
+   └─ H5 根式所在分母：正值（核心）
+      └─ B1 按全部约束求交，写成区间
+\`\`\`
+生图需要真实浏览器执行；本次先尝试渲染，若环境缺浏览器仅报告文字降级，不伪造图片路径。
+
+## 五、收敛·路径提示
+Q1（B1）：
+1. 按表达式结构列出所有定义与非零要求，比较有无重复约束。
+2. 合并允许范围，并排除使分母为零的取值。
+3. 核对各端点的严格性与区间书写，不提前给出结果。
+
+## 六、陷阱提醒
+分子里的平方根可以等于零；分母里的平方根不可以。对数真数为正，也不等于对数自身非零。
+
+## 七、审题收获
+同一运算在分子、分母的位置不同，定义条件与非零条件的组合也不同；审题要按完整结构逐项核对。
+`;
+
+function withConditionRows(conditionRows, hiddenRows) {
+  return audit.replace(/\| C1 \|[^\n]*/, conditionRows)
+    .replace(/\| H1 \|[^\n]*\n\| H2 \|[^\n]*/, hiddenRows);
+}
+
 function png(t, name = 'diagram.png') {
   const dir = createTempDir(t);
   const file = path.join(dir, name);
@@ -146,6 +210,113 @@ test('learner projection stays concise, includes core chain and excludes raw lon
   for (const text of ['冗长教材映射', 'H2', 'unverified-diagram', '考纲与教材对应', '官方答案']) assert.ok(!result.learner.includes(text), text);
   assert.ok(result.learner.length < audit.length);
   assert.equal(buildPresentation(audit).learner, result.learner);
+});
+
+test('trial domain projection retains all four core constraints and prints the complete C1 expression once', () => {
+  const result = buildPresentation(complexAudit);
+  assert.equal(result.audit, complexAudit);
+  assert.deepEqual([...result.learner.matchAll(/→ (H\d+)\b/g)].map(match => match[1]), ['H2', 'H3', 'H4', 'H5']);
+  for (const condition of ['x−2>0', 'ln(x−2)≠0', 'x−4≠0', '5−x>0']) {
+    assert.ok(result.learner.includes(condition), condition);
+  }
+  assert.equal(result.learner.split(complexExpression).length - 1, 1);
+  assert.ok(!result.learner.includes('H1'));
+  assert.ok(!result.learner.includes('x−1≥0'));
+});
+
+test('shared C sources are deduplicated without capping or numerically sorting scoped core H rows', () => {
+  const ids = ['H8', 'H2', 'H11', 'H4', 'H6', 'H3'];
+  const source = withConditionRows('| C1 | 题干 | 已知函数 f(x)=lg(x) | 关系 | lg | 对数函数 | 教材：必修 |',
+    ids.map((id, index) => `| ${id} | Q${index % 2 + 1} 局部条件 ${id}：保留原有适用范围 | 由 C1 触发 | lg | 核心 | 教材：必修 |`).join('\n')
+      + '\n| H9 | OPTIONAL_ONLY | 由 C1 触发 | lg | 备用 | 教材：必修 |'
+      + '\n| H10 | DISTRACTOR_ONLY | 由 C1 触发 | lg | 干扰 | 教材：必修 |');
+  const result = buildPresentation(parseAudit(source));
+  assert.equal(result.audit, source);
+  assert.deepEqual([...result.learner.matchAll(/→ (H\d+)\b/g)].map(match => match[1]), ids);
+  assert.equal(result.learner.split('已知函数 f(x)=lg(x)').length - 1, 1);
+  for (const [index, id] of ids.entries()) {
+    assert.ok(result.learner.includes(`${id} Q${index % 2 + 1} 局部条件 ${id}：保留原有适用范围`));
+  }
+  for (const text of ['H9', 'H10', 'OPTIONAL_ONLY', 'DISTRACTOR_ONLY']) assert.ok(!result.learner.includes(text));
+});
+
+test('distinct and multi-C core sources each appear once in C-table order, with optional-only sources kept in audit', () => {
+  const source = withConditionRows([
+    '| C1 | 题干 | FIRST_EXPLICIT $0<x<1$ | 范围 | 范围 | 定义条件 | 教材：必修 |',
+    '| C2 | 题干 | SECOND_EXPLICIT $y>0$ | 范围 | 正值 | 定义条件 | 教材：必修 |',
+    '| C3 | 题干 | OPTIONAL_EXPLICIT | 关系 | 备用 | 备用知识 | 教材：必修 |',
+  ].join('\n'), [
+    '| H6 | FIRST_IMPLICIT：仅限 Q2 | 由 C2、C1 与 C2 触发 | 正值 | 核心 | 教材：必修 |',
+    '| H2 | SECOND_IMPLICIT：仅限 Q1 | 由 C1 触发 | 范围 | 核心 | 教材：必修 |',
+    '| H7 | THIRD_IMPLICIT：仅限 Q2 | 由 C2 触发 | 正值 | 核心 | 教材：必修 |',
+    '| H9 | OPTIONAL_IMPLICIT | 由 C3 触发 | 备用 | 备用 | 教材：必修 |',
+  ].join('\n'));
+  const result = buildPresentation(source);
+  for (const text of ['FIRST_EXPLICIT $0<x<1$', 'SECOND_EXPLICIT $y>0$']) {
+    assert.equal(result.learner.split(text).length - 1, 1, text);
+  }
+  assert.ok(result.learner.indexOf('FIRST_EXPLICIT') < result.learner.indexOf('SECOND_EXPLICIT'));
+  assert.ok(result.learner.includes('- C2、C1 → H6 FIRST_IMPLICIT：仅限 Q2（触发词：正值）'));
+  assert.ok(result.learner.includes('- C1 → H2 SECOND_IMPLICIT：仅限 Q1（触发词：范围）'));
+  assert.ok(result.learner.includes('- C2 → H7 THIRD_IMPLICIT：仅限 Q2（触发词：正值）'));
+  for (const text of ['C3', 'H9', 'OPTIONAL_EXPLICIT', 'OPTIONAL_IMPLICIT']) assert.ok(!result.learner.includes(text));
+  assert.equal(result.audit, source);
+  assert.ok(result.audit.includes('OPTIONAL_IMPLICIT'));
+});
+
+test('no-H audit shows every actual explicit C and attributes the local declaration rather than asserting absence', () => {
+  for (const declaration of [
+    '本题无新增隐含条件，仅使用显性条件。',
+    'None\n题干显性条件已足够。',
+    '（本题无新增隐含条件）',
+    '无。\n显性条件足以完成本题。',
+  ]) {
+    const source = withConditionRows([
+      '| C1 | 题干 | FIRST_EXPLICIT | 关系 | 范围 | 定义条件 | 教材：必修 |',
+      '| C2 | 题干 | SECOND_EXPLICIT | 关系 | 正值 | 定义条件 | 教材：必修 |',
+    ].join('\n'), declaration);
+    const result = buildPresentation(source);
+    for (const text of ['C1 FIRST_EXPLICIT', 'C2 SECOND_EXPLICIT']) assert.equal(result.learner.split(text).length - 1, 1);
+    assert.match(result.learner, /审计声明无新增\s*H/);
+    assert.ok(!/→ H\d+/.test(result.learner));
+    assert.equal(result.audit, source);
+  }
+});
+
+test('unstructured or undeclared H is not misrepresented as no new H when its table cannot be parsed', () => {
+  for (const hidden of [
+    'H1：真数应满足定义条件，见题干 C1。',
+    '本模块待核对。',
+    '本题无新增隐含条件。\nH1：真数应满足定义条件，见题干 C1。',
+  ]) {
+    const source = withConditionRows('| C1 | 题干 | ACTUAL_EXPLICIT | 关系 | lg | 对数函数 | 教材：必修 |', hidden);
+    const result = buildPresentation(source);
+    assert.equal(result.learner.split('C1 ACTUAL_EXPLICIT').length - 1, 1);
+    assert.match(result.learner, /未列结构化\s*H[，,]需核对审计/);
+    assert.ok(!/无新增\s*H/.test(result.learner));
+    assert.equal(result.audit, source);
+  }
+});
+
+test('audit with only optional or distracting H shows actual C and explicitly says core H is unmarked', () => {
+  const source = audit.replace('| 核心 | 必修对数函数', '| 备用 | 必修对数函数')
+    .replace('| H2 | 检查备用角度', '| H2 | DISTRACTOR_ONLY')
+    .replace('| 备用 | 教材：必修 |', '| 干扰 | 教材：必修 |');
+  const result = buildPresentation(source);
+  assert.equal(result.learner.split('C1 已知函数 f(x)=lg(x)').length - 1, 1);
+  assert.match(result.learner, /未标(?:记)?核心\s*H/);
+  for (const text of ['H1', 'H2', '真数满足定义条件', 'DISTRACTOR_ONLY']) assert.ok(!result.learner.includes(text));
+  assert.equal(result.audit, source);
+});
+
+test('CLI trial projection retains fourth core and exact source/audit without repeating C1', t => {
+  const result = present(t, complexAudit, ['--strict-answer', '--answer', '(2,3)∪(3,4)∪(4,5)']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const learner = readFileSync(path.join(result.output, 'learner.md'), 'utf8');
+  assert.ok(learner.includes('H5 5−x>0'));
+  assert.equal(learner.split(complexExpression).length - 1, 1);
+  assert.equal(readFileSync(result.source, 'utf8'), complexAudit);
+  assert.equal(readFileSync(path.join(result.output, 'audit.md'), 'utf8'), complexAudit);
 });
 
 test('source images in condition cells and explicit solution never bypass delivery validation', () => {

@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { validateTraining } from './training_state.mjs';
 import { validateDeliveryManifest } from './lib/delivery.mjs';
+import { noHiddenDeclaration, hasHiddenRow } from './lib/audit.mjs';
 
 const [, , file, ...rest] = process.argv;
 if (!file || file.startsWith('--')) {
@@ -160,6 +161,23 @@ const isStructuralIdOccurrence = (s, idx, term) => {
   if (/[|（(]\s*$/.test(before) && /^\s*[|）)]/.test(after)) return true;
   return false;
 };
+const isInstructionNumberOccurrence = (s, idx, term) => {
+  if (!/^\d+$/.test(term)) return false;
+  const start = s.lastIndexOf('\n', idx) + 1;
+  const end = s.indexOf('\n', idx);
+  const line = s.slice(start, end < 0 ? s.length : end);
+  const patterns = [/^[ \t]*(\d+)[.)][ \t]+\S/];
+  if (mode === 'training') patterns.push(
+    /^[ \t]*(?:#+[ \t]*)?(?:\*\*)?第[ \t]*(\d+)[ \t]*步/,
+    /本轮只给[ \t]*(1)[ \t]*条触发词提示/,
+  );
+  return patterns.some((pattern) => {
+    const ordinal = line.match(pattern);
+    if (!ordinal) return false;
+    const digitsAt = start + ordinal.index + ordinal[0].indexOf(ordinal[1]);
+    return idx >= digitsAt && idx + term.length <= digitsAt + ordinal[1].length;
+  });
+};
 const isPartialNumberOccurrence = (s, idx, term) => {
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(term)) return false;
   const before = s[idx - 1] ?? '';
@@ -232,7 +250,8 @@ const findAnswerLeaks = (terms, source = text) => {
       const lineStart = source.lastIndexOf('\n', idx) + 1;
       const lineEnd = source.indexOf('\n', idx);
       const lineText = source.slice(lineStart, lineEnd < 0 ? source.length : lineEnd);
-      if (isPartialNumberOccurrence(scanText, idx, term) || isStructuralIdOccurrence(scanText, idx, term)) { from = idx + term.length; continue; }
+      if (isInstructionNumberOccurrence(source, idx, term) || isPartialNumberOccurrence(scanText, idx, term)
+        || isStructuralIdOccurrence(scanText, idx, term)) { from = idx + term.length; continue; }
       const line = source.slice(0, idx).split(/\n/).length;
       const section = sectionAt(idx);
       if (section !== '完整解答') leaks.push({ term, line, section, context: lineText.trim().slice(0, 120) });
@@ -257,6 +276,15 @@ if (presentationText !== null) {
   if (deliveryManifest?.status === 'unavailable') warn.push('WARN 图不可用，学生页仅文字降级，未宣称已交付');
 }
 
+const questionType = (text.replace(/\*\*/g, '').match(/题型[:：]\s*([^\n]+)/) ?? [])[1] ?? '';
+const isChoiceQuestion = type === 'choice' || /选择题|单选|多选/.test(questionType.replace(/非选择题/g, ''));
+const knownNonChoice = !isChoiceQuestion && (['fill', 'solution', 'calculation', 'experiment', 'proof'].includes(type)
+  || (type === 'mixed' && /解答|填空|计算|实验|证明/.test(questionType)));
+const acceptsNoHiddenReply = (body) => {
+  const declaration = noHiddenDeclaration(body);
+  return knownNonChoice && declaration.claimed && declaration.explained && !hasHiddenRow(body);
+};
+
 // 自适应训练只检查当前回复；完整审计仍单独走八模块闸门。
 if (mode === 'training' && trainingState) {
   const phase = trainingState.phase;
@@ -268,7 +296,11 @@ if (mode === 'training' && trainingState) {
     add('当前阶段不提前揭示或附审计', !attachments && !revealContent,
       '仅 reveal 阶段允许隐含条件、完整路径、图和审计附件');
   } else {
-    add('揭示包含具体隐含条件', /H\d+/.test(text), '揭示回复需要 H 编号');
+    const noHidden = acceptsNoHiddenReply(text);
+    add(noHidden ? '揭示明确无新增隐含条件' : '揭示包含具体隐含条件', /H\d+/.test(text) || noHidden,
+      '揭示需要实际 H，或明确非选择题无新增隐含条件及理由');
+    if (noHiddenDeclaration(text).claimed && hasHiddenRow(text)) add('无隐含声明一致', false, '不能声明无新增却同时给出 H 条目');
+    if (noHidden && !semanticReviewed) warn.push('WARN 无新增隐含条件声明仍需人工语义复核');
     if (deliveryManifest && deliveryManifest.status !== 'unavailable') {
       add('揭示引用实际图文件', hasDeliveryReference(text), '正文未引用交付清单中的真实图');
     }
@@ -340,7 +372,10 @@ if (mode === 'training') {
       : '每轮 1 个触发词提示，追问未点名第二个条件');
 
   const step3 = p3 >= 0 ? text.slice(p3, p4 > p3 ? p4 : text.length) : '';
-  add('第3步揭示隐含条件', /H\d+/.test(step3), '第3步未发现 H 编号隐含条件');
+  const noHidden = acceptsNoHiddenReply(step3);
+  add('第3步揭示隐含条件', /H\d+/.test(step3) || noHidden, '第3步需 H 条目，或非选择题无新增隐含条件的说明');
+  if (noHiddenDeclaration(step3).claimed && hasHiddenRow(step3)) add('无隐含声明一致', false, '不能声明无新增却同时给出 H 条目');
+  if (noHidden && !semanticReviewed) warn.push('WARN 无新增隐含条件声明仍需人工语义复核');
   add('第3步出图', hasDeliveryReference(step3),
     '第3步未发现匹配的图片引用；非 MEDIA 模式需要有效交付清单');
 
@@ -387,15 +422,42 @@ const modules = ['〇', '一', '二', '三', '四', '五', '六', '七'];
 const missing = modules.filter((m) => !new RegExp(`(^|\\n)\\s*(?:#+\\s*)?${m}[、.]`).test(text));
 add('八模块完整', missing.length === 0, missing.length ? `缺少 ${missing.join('、')}` : '〇至七齐全');
 
-// 2. 条件编号与教材列
+// 只在实际第三模块接受“无新增隐含条件 + 理由”，题干/引用/代码中的声明不能代替它。
+const hiddenSections = [];
+let hiddenBody = null;
+let hiddenFence = null;
+for (const line of text.split('\n')) {
+  const code = line.match(/^ {0,3}(`{3,}|~{3,})/);
+  if (code) {
+    if (!hiddenFence) hiddenFence = code[1];
+    else if (code[1][0] === hiddenFence[0] && code[1].length >= hiddenFence.length) hiddenFence = null;
+    continue;
+  }
+  if (hiddenFence) continue;
+  const heading = line.match(/^[ \t]*(?:#+[ \t]*)?([〇一二三四五六七])[、.．]/);
+  if (heading) {
+    if (hiddenBody !== null) hiddenSections.push(hiddenBody.join('\n'));
+    hiddenBody = heading[1] === '三' ? [] : null;
+  } else if (hiddenBody !== null && !/^\s*>/.test(line)) hiddenBody.push(line);
+}
+if (hiddenBody !== null) hiddenSections.push(hiddenBody.join('\n'));
+const hiddenClaims = hiddenSections.map(noHiddenDeclaration);
+const hasHidden = hiddenSections.some((body, i) => hiddenClaims[i].claimed ? hasHiddenRow(body) : /\bH\d+\b/.test(body));
+const contradiction = hiddenSections.some((body, i) => hiddenClaims[i].claimed && hasHiddenRow(body));
+const noHiddenAccepted = knownNonChoice && hiddenSections.length === 1 && !hiddenFence && !contradiction
+  && hiddenClaims.every((claim) => claim.claimed && claim.explained);
+
+// 2. 条件编号与教材列；无 H 只免除 H 特有字段，不免除其余审计或答案检查。
 add('显性条件 C 编号', has(/C\d+/), '未发现 C 编号');
-add('隐含条件 H 编号', has(/H\d+/), '未发现 H 编号');
-add('H 来源引用', /来源|由\s*C\d+|由C\d+/.test(text), '未发现“来源/由 C 触发”');
+add('隐含条件 H 编号', hasHidden || noHiddenAccepted, '需要实际 H 条目，或非选择题在第三模块明确声明无新增隐含条件并说明理由');
+if (contradiction) add('无隐含声明一致', false, '不能同时声明无新增隐含条件并列出 H 条目');
+add('H 来源引用', noHiddenAccepted || /来源|由\s*C\d+|由C\d+/.test(text), '未发现“来源/由 C 触发”');
+if (noHiddenAccepted && !semanticReviewed) warn.push('WARN 无新增隐含条件仅按结构接受，声明真实性仍需人工语义复核');
 add('考纲与教材列', has(/考纲与教材对应|课标要求/), '未发现“考纲与教材对应/课标要求”');
 add('教材章节', has(/必修|选择性必修|教材/), '未发现教材册次/章节');
 add('触发词', has(/触发词/), '未发现触发词');
 // H 表允许“本题没有命中专项隐含条件（不硬造）”——这是诚实输出，不是缺相关度标注。
-add('相关度标注', /本题没有命中专项隐含条件/.test(text) || has(/核心|备用|干扰/), '未发现核心/备用/干扰相关度');
+add('相关度标注', noHiddenAccepted || /本题没有命中专项隐含条件/.test(text) || has(/核心|备用|干扰/), '未发现核心/备用/干扰相关度');
 add('收敛路径', has(/路径提示|收敛/), '未发现路径提示/收敛模块内容');
 
 // 2.1 结构真相：C 表只能放条件，不能放设问（全库实测 510 行→0 的规则）
@@ -459,7 +521,7 @@ add('30 秒速览设问具体', !genericAsk, '速览只写了判断词或“所�
 // 2.5 选择题 H1 不能停在“逐项验证”这种通用兜底；H1 应是本题最具体的触发规则。
 const hSection = sectionOf(/##\s*三、/, /##\s*四、/);
 const h1Row = (hSection.split('\n').find((l) => /^\|\s*H1\s*\|/.test(l)) || '');
-if (type === 'choice' || /选择题|单选题|多选题/.test((text.match(/题型：([^\n]+)/) || [])[1] || '')) {
+if (isChoiceQuestion) {
   add('选择题 H1 具体', !!h1Row && !/逐项验证/.test(h1Row), 'H1 仍是“逐项验证”通用兜底，应换成题干/选项级具体规则');
 }
 // 2.6 四个选项的验证角度必须按选项内容区分；只允许“本项核对”之外完全相同。

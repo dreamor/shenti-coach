@@ -5,6 +5,7 @@ import { lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveDelivery } from './lib/delivery.mjs';
+import { hasHiddenRow, noHiddenDeclaration } from './lib/audit.mjs';
 
 const IDS = ['〇', '一', '二', '三', '四', '五', '六', '七'];
 const MODULE = /^ {0,3}(?:#{1,6}[ \t]*)?([〇一二三四五六七])[、.．][ \t]*(.*)$/;
@@ -86,6 +87,7 @@ function tableRows(body, prefix) {
     if (!/^\s*\|/.test(line)) continue;
     const cells = line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(cell => cell.trim());
     if (cells.every(cell => /^:?-+:?$/.test(cell))) continue;
+    cells[0] = cells[0].replace(/^\*\*([A-Z]\d+)\*\*$|^__([A-Z]\d+)__$/, (_, bold, underline) => bold ?? underline);
     if (!new RegExp(`^${prefix}\\d+$`).test(cells[0])) { headers = cells; continue; }
     const rowHeaders = headers;
     const get = re => cells[rowHeaders.findIndex(header => re.test(header))] ?? '';
@@ -200,25 +202,41 @@ export function buildPresentation(audit, options = {}) {
   const parsed = parseAudit(typeof audit === 'string' ? audit : audit?.source, options);
   const bodies = parsed.modules.map(module => module.body);
   const conditions = tableRows(bodies[2], 'C');
-  const hidden = tableRows(bodies[3], 'H').filter(row => row.get(/相关度/).includes('核心')).slice(0, 3);
+  const hiddenRows = tableRows(bodies[3], 'H');
+  // Preserve audit order and every core constraint; brevity must never change its scope.
+  const hidden = hiddenRows.filter(row => row.get(/相关度/).includes('核心'));
   const target = tableRows(bodies[1], 'Q');
   const overviewAt = bodies[0].search(/30\s*秒(?:钟)?速览/);
   const overview = overviewAt >= 0
     ? prose(bodies[0].slice(overviewAt).replace(/^30\s*秒(?:钟)?速览\s*[:：]?/, ''), 3)
     : target.slice(0, 3).map(row => `${row.id}：${row.get(/问什么|求什么/)}`);
+  const coreSourceIds = new Set();
   const chain = hidden.map(row => {
     const source = row.get(/来源/);
     const ids = [...new Set(source.match(/C\d+/g) ?? [])];
-    const originals = ids.map(id => conditions.find(c => c.id === id)).filter(Boolean);
-    const explicit = originals.map(c => `${c.id} ${c.get(/条件原文|显性条件/)}`).join('；');
+    for (const id of ids) coreSourceIds.add(id);
     const trigger = row.get(/触发词/);
     const implicit = row.get(/隐含条件/);
-    return `- ${explicit || source || '来源待复核'} → ${row.id} ${implicit}${trigger ? `（触发词：${trigger}）` : ''}`;
+    return `- ${ids.join('、') || source || '来源待复核'} → ${row.id} ${implicit}${trigger ? `（触发词：${trigger}）` : ''}`;
   });
+  // Show each linked C original once, in C-table order; without core H, retain actual C.
+  const explicit = conditions.filter(row => !hidden.length || coreSourceIds.has(row.id))
+    .map(row => `- ${row.id} ${row.get(/条件原文|显性条件/)}`);
+  // Share the checker's local declaration parsing, without treating a claim as semantic proof.
+  const noHiddenDeclared = noHiddenDeclaration(bodies[3]).claimed && !hasHiddenRow(bodies[3]);
+  const noCore = hiddenRows.length
+    ? '本题未标核心 H；保留实际显性条件 C，备用/干扰 H 仍见独立审计，不硬造核心链。'
+    : noHiddenDeclared
+      ? '审计声明无新增 H；保留实际显性条件 C，此声明仍需语义复核。'
+      : '本题未列结构化 H，需核对审计；保留实际显性条件 C，不硬造隐含条件。';
+  const conditionSummary = [
+    '### 显性条件来源\n' + (explicit.join('\n') || '显性条件来源待复核，见独立审计。'),
+    '### 核心 H 链\n' + (chain.join('\n') || noCore),
+  ].join('\n\n');
   const parts = [
     '# 学生审题页',
     '## 30 秒速览\n' + (overview.join('\n') || '目标见审计一模块；先核对本题设问与题面完整性。'),
-    '## 核心条件 · C/H 链\n' + (chain.join('\n') || '本题未列明确的核心 H，不硬造；详见独立审计。'),
+    '## 核心条件 · C/H 链\n' + conditionSummary,
     '## 路径\n' + projectPaths(bodies[5], target),
     '## 陷阱与迁移\n' + [...prose(bodies[6], 2).map(line => `陷阱：${line}`), ...prose(bodies[7], 1).map(line => `迁移：${line}`)].join('\n'),
   ];
