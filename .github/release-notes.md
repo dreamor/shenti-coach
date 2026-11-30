@@ -29,7 +29,7 @@
 - 标签来源必须匹配 `ci.yml` 精确 SHA 的成功 **push/main** 运行，不能用 PR、tag 或 reusable CI 替代。
 - 发布 job 独立构建自己的 ZIP，再校验 SHA-256、解压 layout、`VERSION/package.json/SKILL.md` 三处版本与包内 `npm test`。
 - Git 源码只收已跟踪的固定发布源码；无 Git 的源码包只允许严格固定文件名/后缀，新增格式需审查。保留 assets、scripts/tests/vendor、examples 与 OCR，不包含 `.git/.github/dist`、未跟踪学生数据或运行账本；全新归档不保留旧 ZIP 残留。
-- `github.token` 发布不会自动级联触发徽章；维护者可显式 dispatch `badges.yml`，不需要新增 PAT secret，徽章提交普通 push 且失败可见。
+- `github.token` 发布不会自动级联触发徽章，发布 job 因此会显式 dispatch `badges.yml`；维护者也可手动 dispatch 兜底，不需要新增 PAT secret。徽章提交普通 push 且失败可见。
 
 ### 安装与校验
 

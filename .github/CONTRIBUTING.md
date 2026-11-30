@@ -74,4 +74,4 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 2. 合并 main，确认该精确 SHA 的 push/main CI 成功。
 3. 把新标签创建在该 SHA 并推送；标签或 Release 已存在时停止核查，不 force、不删除重建旧标签、不改写旧附件。
 
-发布 workflow 使用 `github.token`，其发布事件不会自动级联触发徽章 workflow。已授权的维护者可在发布后显式运行 `gh workflow run badges.yml --ref main`，无需新增 PAT secret。徽章提交带 `Co-Authored-By: Claude Code <noreply@anthropic.com>` footer，普通 push；保护分支或并发冲突会明确失败，不强推。
+发布 workflow 使用 `github.token`，其发布事件不会自动级联触发徽章 workflow，因此发布 job 在创建 Release 后会显式 dispatch `badges.yml`（`workflow_dispatch` 不受该级联限制）。若自动 dispatch 失败，维护者可手动运行 `gh workflow run badges.yml --ref main` 兜底，无需新增 PAT secret。徽章提交带 `Co-Authored-By: Claude Code <noreply@anthropic.com>` footer，普通 push；保护分支或并发冲突会明确失败，不强推。

@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -84,3 +84,11 @@ jobs:
             --verify-tag \
             --title "shenti-coach $TAG" \
             --notes-file dist/release-notes.md
+
+      # Release created with github.token does not emit a downstream `release`
+      # event, so badges.yml would never run on its own. Dispatch it explicitly;
+      # workflow_dispatch is allowed to cascade from GITHUB_TOKEN unlike release.
+      - name: Dispatch badge update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run badges.yml --ref main
