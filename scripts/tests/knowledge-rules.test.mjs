@@ -315,7 +315,7 @@ test('W1 math strict-positivity keeps degeneracy and does not mix with non-stric
 
 test('W1 physics friction, spring, trajectory and rotation signals keep model premises', () => {
   has(paragraph(physics, '- “光滑”'), [/滑动摩擦力方向沿接触面与相对运动方向相反/, /不必与物体对地运动方向相反/, /静摩擦力方向与相对运动趋势相反/]);
-  has(paragraph(physics, '- “弹簧原长处'), [/原长处弹力为零，不等于平衡位置/, /mg=kx₀/, /初始加速度为 g/, /振幅为静平衡形变量 x₀/, /不把原长当平衡位置或振幅为零/]);
+  has(paragraph(physics, '- “弹簧原长处'), [/原长处弹力为零/, /水平弹簧振子原长处即平衡位置/, /竖直\/斜面情形不是/, /mg\/k/, /初始加速度等于该恒力分量产生的加速度/, /振幅等于静平衡形变量/, /先按实际方位与受力核对/]);
   has(paragraph(physics, '- “轨迹为直线\/曲线”'), [/合力与速度共线或合力为零/, /指向轨迹凹侧/, /反推未知力的方向约束/, /瞬时速度方向与合力方向一般不共线/]);
   has(paragraph(physics, '- “绕轴转动”'), [/先确认转轴位置/, /不一定过几何中心/, /角速度相同/, /不一定等于几何半径/]);
 });
@@ -326,7 +326,7 @@ test('W1 chemistry conversion and precipitation-titration rules keep equilibrium
 });
 
 test('W1 biology additions keep tetraploid, replication-count, photorespiration and mating-word premises', () => {
-  has(paragraph(biology, '- 【二级结论】同源四倍体'), [/两两联会/, /AA:Aa:aa=1:4:1/, /无染色体互换及配子存活无偏/, /多价体联合或互换须另算/, /次级精（卵）母细胞/, /姐妹染色单体/, /计数前先认细胞所处阶段/]);
+  has(paragraph(biology, '- 【二级结论】同源四倍体'), [/两两联会/, /AA:Aa:aa=1:4:1/, /整条染色体为分离单元/, /配子存活无偏/, /多价体联合或互换须另算/, /次级精（卵）母细胞/, /减Ⅱ后期着丝粒分裂/, /计数前先认减Ⅱ内的细分时刻/]);
   has(paragraph(biology, '- 【二级结论】从一份双链 DNA'), [/第 n 次复制需要某碱基数.*2\^\(n−1\) 份/, /n 次复制共需.*2\^n−1 份/, /两者不可混/, /碱基.*碱基对.*口径/, /注明题面表述瑕疵/]);
   has(paragraph(biology, '- “光照下吸收 CO₂\/黑暗中释放 CO₂”'), [/把光呼吸与细胞呼吸、外界环境分别列入清单/, /不漏答也不重复扣除/]);
   has(paragraph(biology, '- “自交”≠“自由交配”'), [/自花传粉和异花授粉几率相同/, /自然状态下随机授粉/, /群体内雌雄个体随机交配/, /不按逐基因型自交加权/]);
@@ -363,11 +363,11 @@ test('W2 math adds triangle-solving, conic-intersection, probability and geometr
 
 test('W2 physics adds capacitor circuits, gravitation, quantum counts and charge-transfer premises', () => {
   has(paragraph(physics, '- 含容电路（直流）'), [/稳定后电容器所在支路无电流/, /始终接电源 → 电压 U 不变/, /充电后断开 → 电荷量 Q 不变/, /两类情形不可混用/]);
-  has(paragraph(physics, '- “万有引力\/天体运动”'), [/球对称分布且 r 为球心距/, /同步卫星.*赤道平面/, /近地圆轨道（r≈R）/, /轨道越高运行速度反而越小/]);
+  has(paragraph(physics, '- “万有引力\/天体运动”'), [/球对称分布且 r 为球心距/, /同步卫星.*赤道平面/, /近地圆轨道（r≈R）/, /仅适用于圆轨道/, /近地点速度大于、远地点速度小于/]);
   has(paragraph(physics, '- “一群\/一个处于 n 能级的氢原子”'), [/C\(n,2\)=n\(n−1\)\/2/, /最多辐射 n−1 个光子/, /先区分“一个”与“一群”/]);
   has(paragraph(physics, '- “能级跃迁与光电效应”'), [/hν=\|E_m−E_n\|/, /恰好匹配能级差/, /hν≥W₀/, /与光强无关/]);
   has(paragraph(physics, '- “半衰期”'), [/统计规律/, /单个或少量原子核不可预测/]);
-  has(paragraph(physics, '- 【二级结论】电磁感应中通过回路的电荷量'), [/q=NΔΦ\/R_total/, /回路电阻恒定/, /不能用于求瞬时电流或功率/]);
+  has(paragraph(physics, '- 【二级结论】电磁感应中通过回路的电荷量'), [/q=NΔΦ\/R_total/, /单一回路且总电阻恒定/, /由磁场变化、面积变化或导体位移引起均可/, /并联支路.*分流/, /不能用于求瞬时电流或功率/]);
   has(paragraph(physics, '- 【二级结论】仅由 r³\/T²=k'), [/只能求中心天体质量/, /求密度还须天体半径 R/, /盘点独立已知量个数/]);
   assert.match(physics, /选择性必修第一册：动量守恒定律、机械振动与机械波、光学/);
   assert.match(physics, /第三册：分子动理论、气体固体和液体、热力学定律、原子结构与波粒二象性、原子核/);
@@ -380,7 +380,7 @@ test('W2 chemistry adds inert-gas, distribution-fraction, experiment-operation a
   has(paragraph(chemistry, '- “蒸发结晶\/冷却结晶”'), [/溶解度随温度的敏感性/, /蒸发浓缩→冷却结晶→过滤/, /低温\/减压蒸发/]);
   has(paragraph(chemistry, '- “短周期元素”'), [/第 1~3 周期（H 至 Ar）/, /至少两条独立证据交叉验证/, /ⅡA>ⅢA、ⅤA>ⅥA/]);
   has(paragraph(chemistry, '- “同位素\/同素异形体\/同分异构体”'), [/含\/不含哪些环系/, /未声明时按惯例只计构造异构/]);
-  has(paragraph(chemistry, '- “能发生银镜反应'), [/只证明含醛基结构单元/, /不属于醛类/, /酸脱羟基醇脱氢/]);
+  has(paragraph(chemistry, '- “能发生银镜反应'), [/碱性反应条件下存在可被氧化的醛基/, /能异构化产生醛基的结构/, /果糖为多羟基酮/, /不属于醛类/, /不能断言原分子必含醛基/, /酸脱羟基醇脱氢/]);
   has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/完全燃烧生成指定稳定产物/, /生成 1 mol H₂O\(l\)/, /乘系数 ΔH 同倍缩放、反转 ΔH 变号/, /气态分子的近似模型/]);
 });
 
@@ -430,4 +430,69 @@ test('W3 checklist and regression section mirror behavior rules and log the audi
     /过度合规也算违规/, /执行漂移/, /正面合规判例/, /双代理严格 1:1 轮次交替/, /第四轮候选/,
   ]);
   assert.equal((w3.match(/^\| S\d/gm) || []).length, 6);
+});
+
+// W4 (2026-12-01) fourth-round regression audit of the W1/W2 additions plus
+// wave/optics and pedigree gap-fills. Text guards only; science review remains
+// pending-human-review per regression-suite section 14.
+
+test('W4 math percentile and conditional-probability wording fixes stay precise', () => {
+  has(paragraph(math, '- “分布列”'), [/仅适用于逐个列出的原始数据/, /累计频率加组内线性插值/, /两种口径不通用/]);
+  has(paragraph(math, '- “条件概率与积事件”'), [/不能默认 P\(AB\)=P\(A\)P\(B\) 独立相乘/, /通用乘法公式 P\(AB\)=P\(A\)·P\(B\|A\)/]);
+});
+
+test('W4 physics corrections keep circle-orbit, branch-current and horizontal-spring premises', () => {
+  has(paragraph(physics, '- 【二级结论】电磁感应中通过回路的电荷量'), [/单一回路且总电阻恒定/, /由磁场变化、面积变化或导体位移引起均可/, /并联支路的电荷量.*分流/]);
+  has(paragraph(physics, '- “万有引力\/天体运动”'), [/仅适用于圆轨道/, /近地点速度大于、远地点速度小于/]);
+  has(paragraph(physics, '- “弹簧原长处'), [/水平弹簧振子原长处即平衡位置/, /竖直\/斜面情形不是/, /静平衡形变量由该恒力分量与 k 确定/, /不一概当非平衡/]);
+});
+
+test('W4 wave and optics entries keep axis, direction, multi-solution and normal-angle premises', () => {
+  has(paragraph(physics, '- “单摆”'), [/小角度摆动/, /等效摆长/, /完全失重.*公式失效/, /T=2π√\(m\/k\) 与 g 无关/]);
+  has(paragraph(physics, '- 波形图（位移—位置）与振动图（位移—时间）'), [/先认横轴/, /读波长/, /读周期/, /都不是质点轨迹/, /不能套用“斜率=速度”/]);
+  has(paragraph(physics, '- 光学干涉装置图'), [/缝间距 d/, /光源到双缝的距离不进入/]);
+  has(paragraph(physics, '- “沿 x 轴传播”'), [/两种可能/, /天然多解/, /“可能值”断言为“确定值”/]);
+  has(paragraph(physics, '- “机械波传播”'), [/不随波迁移/, /1\/4 周期内的路程不等于振幅 A/]);
+  has(paragraph(physics, '- “受迫振动\/共振”'), [/等于驱动力频率/, /驱动力频率等于固有频率/, /不是“驱动力频率越大振幅越大”/]);
+  has(paragraph(physics, '- “折射与全反射”'), [/光线与法线的夹角/, /先互余转换/, /光密介质射向光疏介质/, /sinC=1\/n/, /不可能全反射/]);
+  has(paragraph(physics, '- “光跨介质\/色散”'), [/频率由光源决定、跨介质不变/, /v=c\/n/]);
+});
+
+test('W4 biology meiosis-stage, ion-direction, deflection-exception and pedigree entries keep premises', () => {
+  has(paragraph(biology, '- 【二级结论】同源四倍体'), [/含减Ⅱ后期/, /减Ⅱ后期着丝粒分裂/, /各按 1 份计/, /整条染色体为分离单元/]);
+  has(paragraph(biology, '- “静息电位与动作电位”'), [/升高时绝对值减小/, /动作电位峰值主要由膜内外 Na⁺ 浓度差决定/, /峰值减小而静息电位基本不变/]);
+  has(paragraph(biology, '- “兴奋传导与兴奋传递”'), [/刺激点与两电极不等距/, /等距时兴奋同时到达、不偏转/, /突触、切断处或传导阻滞/, /只偏转一次/]);
+  has(paragraph(biology, '- “S 形曲线与 K 值”'), [/远低于 K\/2 时尽早防治/, /降低环境容纳量/]);
+  has(paragraph(biology, '- “标记重捕法与样方法”'), [/易被人为重捕→偏低、易被天敌捕食→偏高/, /不改变估算/]);
+  has(paragraph(biology, '- “分级调节与反馈”'), [/靶腺已切除时下游激素无法回升/]);
+  has(paragraph(biology, '- “系谱图与遗传病概率”'), [/不携带致病基因/, /双亲无病生出患病孩子→隐性/, /2pq\/\(p²\+2pq\)/, /分母不同/]);
+});
+
+test('W4 chemistry identity, hydrolysis-atmosphere and textbook-definition fixes stay qualified', () => {
+  has(paragraph(chemistry, '- “恒容\/恒压充惰气”'), [/所充气体先核对身份/, /恒容下充入某反应物/, /等效平衡/, /不能按“等效减压、逆向移动”处理/]);
+  has(paragraph(chemistry, '- 分布系数（δ-pH）图像'), [/非相邻型体交点对应两级 pKa 的均值/, /横轴可能是 pOH/]);
+  has(paragraph(chemistry, '- “蒸发结晶\/冷却结晶”'), [/HCl 气氛中蒸发浓缩/, /HCl 气流中加热脱水/, /趁热过滤/]);
+  has(paragraph(chemistry, '- “短周期元素”'), [/空间运动状态数.*占据轨道数/, /运动状态数.*电子数/]);
+  has(paragraph(chemistry, '- “同位素\/同素异形体\/同分异构体”'), [/双答案均给分的判例/, /不把该惯例断言成铁律/]);
+  has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/酸与碱发生中和反应生成 1 mol H₂O\(l\) 的反应热/, /“必须是强酸强碱”不能写进定义/, /混入沉淀热/]);
+  has(paragraph(chemistry, '- “转化率”'), [/峰值不一定是平衡点/]);
+});
+
+test('W4 checklist quick-reference lines mirror the new premises', () => {
+  assert.match(checklist, /波形图认横轴是位置、振动图只对应一个质点/);
+  assert.match(checklist, /先列题面附带前提再判遗传方式/);
+  assert.match(checklist, /百分位数先认原始数据还是分组数据/);
+  assert.match(checklist, /恒压充反应物属等效平衡/);
+  assert.match(checklist, /中和热定义不限强酸强碱/);
+});
+
+test('W4 regression section logs verdicts, corrections and the human-review queue', () => {
+  const idx = regression.indexOf('## 十四、');
+  assert.notEqual(idx, -1);
+  const w4 = regression.slice(idx);
+  has(w4, [
+    /pending-human-review/, /压力测试/, /COVERED/, /OVERCLAIM/,
+    /人工复核风险清单/, /果糖/, /中和热/, /次级精母细胞/, /百分位数/, /系谱/,
+    /遗留/, /不构成对规则库的科学背书/,
+  ]);
 });
