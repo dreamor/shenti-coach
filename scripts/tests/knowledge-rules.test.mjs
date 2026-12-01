@@ -415,3 +415,19 @@ test('W2 regression section keeps provenance, rejection records and pending stat
   ]);
   assert.equal((w2.match(/^\| W2-/gm) || []).length, 28);
 });
+
+test('W3 checklist and regression section mirror behavior rules and log the audit honestly', () => {
+  assert.match(checklist, /教练已说出的词或对象被学生接住记 assisted-复述/);
+  assert.match(checklist, /鼓励措辞不得使用“独立”“你自己做对”等验收语/);
+  assert.match(checklist, /示范翻译类动作时只给约束口径/);
+  assert.match(checklist, /最小变式与真正新题分两步/);
+  const idx = regression.indexOf('## 十三、');
+  assert.notEqual(idx, -1);
+  assert.ok(regression.indexOf('## 十二、') < idx, 'W3 must follow W2');
+  const w3 = regression.slice(idx);
+  has(w3, [
+    /pending-human-review/, /simulated-not-real/, /合成对话既非真人学习证据/,
+    /过度合规也算违规/, /执行漂移/, /正面合规判例/, /双代理严格 1:1 轮次交替/, /第四轮候选/,
+  ]);
+  assert.equal((w3.match(/^\| S\d/gm) || []).length, 6);
+});
