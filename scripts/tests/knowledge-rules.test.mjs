@@ -304,3 +304,46 @@ for (const item of scenarios) {
     assert.ok(item.teachingReview.observe?.trim());
   });
 }
+
+// W1 (2026-12-01) web-collection audit additions. Text/structure guards only:
+// these assertions do not establish scientific correctness or teaching effect.
+
+test('W1 math strict-positivity keeps degeneracy and does not mix with non-strict criteria', () => {
+  const rule = paragraph(math, '- “定义域为 R 的偶次根式”');
+  has(rule, [/全域严格 q\(x\)>0/, /真正二次时等价于 a>0 且 Δ<0/, /a=0 时须 b=0 且 c>0/, /恒正与非负的判别式条件不同不能混用/]);
+});
+
+test('W1 physics friction, spring, trajectory and rotation signals keep model premises', () => {
+  has(paragraph(physics, '- “光滑”'), [/滑动摩擦力方向沿接触面与相对运动方向相反/, /不必与物体对地运动方向相反/, /静摩擦力方向与相对运动趋势相反/]);
+  has(paragraph(physics, '- “弹簧原长处'), [/原长处弹力为零，不等于平衡位置/, /mg=kx₀/, /初始加速度为 g/, /振幅为静平衡形变量 x₀/, /不把原长当平衡位置或振幅为零/]);
+  has(paragraph(physics, '- “轨迹为直线\/曲线”'), [/合力与速度共线或合力为零/, /指向轨迹凹侧/, /反推未知力的方向约束/, /瞬时速度方向与合力方向一般不共线/]);
+  has(paragraph(physics, '- “绕轴转动”'), [/先确认转轴位置/, /不一定过几何中心/, /角速度相同/, /不一定等于几何半径/]);
+});
+
+test('W1 chemistry conversion and precipitation-titration rules keep equilibrium and axis premises', () => {
+  has(paragraph(chemistry, '- “转化率”'), [/平衡转化率与实际（未达平衡）转化率/, /只有题面声明处于平衡或可近似为平衡/, /非平衡数据点不直接代入 K/]);
+  has(paragraph(chemistry, '- 滴定曲线'), [/pM-pR 型/, /负对数含义/, /按化学计量比核对直线斜率/, /Ksp 越大曲线越靠近原点/, /指示剂浓度上限/, /不是任意取值/]);
+});
+
+test('W1 biology additions keep tetraploid, replication-count, photorespiration and mating-word premises', () => {
+  has(paragraph(biology, '- 【二级结论】同源四倍体'), [/两两联会/, /AA:Aa:aa=1:4:1/, /无染色体互换及配子存活无偏/, /多价体联合或互换须另算/, /次级精（卵）母细胞/, /姐妹染色单体/, /计数前先认细胞所处阶段/]);
+  has(paragraph(biology, '- 【二级结论】从一份双链 DNA'), [/第 n 次复制需要某碱基数.*2\^\(n−1\) 份/, /n 次复制共需.*2\^n−1 份/, /两者不可混/, /碱基.*碱基对.*口径/, /注明题面表述瑕疵/]);
+  has(paragraph(biology, '- “光照下吸收 CO₂\/黑暗中释放 CO₂”'), [/把光呼吸与细胞呼吸、外界环境分别列入清单/, /不漏答也不重复扣除/]);
+  has(paragraph(biology, '- “自交”≠“自由交配”'), [/自花传粉和异花授粉几率相同/, /自然状态下随机授粉/, /群体内雌雄个体随机交配/, /不按逐基因型自交加权/]);
+  has(paragraph(checklist, '- 世代与比例：'), [/多倍体先核对联会模型/, /第 n 次新增.*n 次累计/, /碱基\/碱基对/]);
+});
+
+test('W1 regression section preserves provenance, frozen JSON position and pending-review boundaries', () => {
+  const idx = regression.indexOf('## 十一、PR #6 改动联网核验');
+  assert.notEqual(idx, -1);
+  assert.ok(regression.indexOf('<!-- ORIGINAL_SCENARIOS_JSON_END -->') < idx, 'W1 must stay after the frozen JSON');
+  const w1 = regression.slice(idx);
+  has(w1, [
+    /pending-human-review/, /not-run/, /按 G0 处理，不凭答案补题/, /不录完整答案/,
+    /bing 对中文查询返回空/, /否决记录/, /第二轮/, /不构成对规则库的科学背书/,
+  ]);
+  for (const id of ['W-M1', 'W-M9', 'W-P1', 'W-P8', 'W-C1', 'W-C7', 'W-B1', 'W-B6']) {
+    assert.ok(w1.includes(id), `missing ${id}`);
+  }
+  assert.equal((w1.match(/^\| W-/gm) || []).length, 30);
+});
