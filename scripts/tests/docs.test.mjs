@@ -24,6 +24,15 @@ function between(text, start, end) {
   return text.slice(from + start.length, to);
 }
 
+function ruleParagraph(text, prefix) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line.startsWith(prefix));
+  assert.notEqual(start, -1, `Missing rule: ${prefix}`);
+  let end = start + 1;
+  while (end < lines.length && lines[end].trim() && !/^(?:- |#{1,6} |[①②③④⑤])/.test(lines[end])) end++;
+  return lines.slice(start, end).join('\n');
+}
+
 function tableRows(text) {
   return text.split('\n')
     .filter((line) => line.startsWith('|'))
@@ -31,7 +40,7 @@ function tableRows(text) {
 }
 
 test('strict monotonicity requires differentiability and excludes every constant segment', () => {
-  const rule = libs.split('\n').find((line) => line.startsWith('- “单调递增”'));
+  const rule = ruleParagraph(libs, '- “单调递增”');
   assert.ok(rule);
   assert.match(rule, /区间内部可导/);
   assert.match(rule, /端点连续/);
@@ -44,8 +53,8 @@ test('strict monotonicity requires differentiability and excludes every constant
 });
 
 test('motion signals distinguish inertial straight-line motion, endpoints and acceleration components', () => {
-  const uniform = libs.split('\n').find((line) => line.startsWith('- "匀速"'));
-  const maximum = libs.split('\n').find((line) => line.startsWith('- "速度最大/速率最大"'));
+  const uniform = ruleParagraph(libs, '- "匀速"');
+  const maximum = ruleParagraph(libs, '- "速度最大/速率最大"');
   assert.ok(uniform);
   assert.ok(maximum);
   assert.match(uniform, /惯性参考系中的匀速直线运动.*合力为零/);
@@ -55,7 +64,7 @@ test('motion signals distinguish inertial straight-line motion, endpoints and ac
   assert.match(maximum, /仅能推切向加速度为零/);
   assert.match(maximum, /不能直接推总加速度或合力为零/);
   assert.match(maximum, /端点最大值不保证导数为零/);
-  assert.doesNotMatch(libs, /"速度最大"→加速度为零/);
+  assert.doesNotMatch(maximum, /"速度最大"→加速度为零/);
 });
 
 test('terminology hints use condition anchors, not complete definitions that identify the answer', () => {
@@ -120,12 +129,32 @@ test('teaching protocol is text-first and optional tools do not block a reply', 
   assert.match(modes, /不是新教学协议的必需条件/);
 });
 
+test('direct explanations give premise sources without requiring a student identification round', () => {
+  const link = between(skill, '### 2. 把关键条件连接成判断', '### 3. 从目标筛方法');
+  assert.match(link, /讲解模式由教练直接交代前提来源与用途，不强请学生指认或等待/);
+  assert.match(link, /训练\/明确练习时，再请学生回到题面指出前提来源/);
+  const choice = between(modes, '## 1. 模式选择', '## 2. 解题模式');
+  assert.match(choice, /讲解模式由教练直接交代前提来源与用途，不强请学生指认或等待/);
+  assert.match(choice, /训练\/明确练习时才让学生/);
+  // The conditional practice instruction is allowed; do not ban student
+  // identification across the entire teaching document.
+});
+
 test('teaching links clues to judgments, premises and bounded recovery', () => {
   assert.match(skill, /题面事实、由事实和规则推出的关系、额外模型假设/);
   assert.match(skill, /检查范围更大不必然表示条件严格更强/);
   assert.match(skill, /不要迎合.*预设标签/);
   assert.match(skill, /引用学生出错的具体判断/);
   assert.match(skill, /帮助过的题不能补记为无提示成功/);
+  const recovery = between(skill, '### 5. 对照、迁移与修复循环', '### 6. 独立审题验收');
+  assert.match(recovery, /低负担状态说明结束本次检验/);
+  assert.match(recovery, /本次整题尚不能记独立通过，但你已自主完成的部分会保留/);
+  assert.match(recovery, /不刺激性宣判失败、不强制立刻复测/);
+  const isolationRule = between(skill, '6. **答案不靠换词隐藏**', '7. **内部核对');
+  assert.match(isolationRule, /概念追问可讲一般规则或非同构小例/);
+  assert.match(isolationRule, /若原题所求就是净\/总或能否判定，优先用非零收支小例/);
+  assert.match(isolationRule, /不把本题已知量.*直接译成可抄判定/);
+  assert.match(isolationRule, /不扩大成所有讲解都必须猜/);
   assert.match(modes, /脚本接口未在本轮改动/);
   assert.match(modes, /不修改.*历史|不修改历史|不.*伪造|不要擅改 phase\/history/);
 });

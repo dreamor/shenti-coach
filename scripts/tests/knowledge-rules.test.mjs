@@ -1,0 +1,306 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { repoRoot } from './helpers.mjs';
+import { isReleaseSourcePath } from '../verify_package.mjs';
+
+// Text/fixture regression only. These assertions do not review science, run a
+// teaching model, or establish independent student learning. Teacher references
+// and historical PASS records may contain formulas that recommendations qualify.
+const read = (file) => readFileSync(path.join(repoRoot, file), 'utf8');
+const libs = read('references/subject-libs.md');
+const checklist = read('references/reading-checklist.md');
+const regression = read('references/regression-suite.md');
+
+function section(text, start, end) {
+  const from = text.indexOf(start);
+  assert.notEqual(from, -1, `Missing section: ${start}`);
+  const to = text.indexOf(end, from + start.length);
+  assert.notEqual(to, -1, `Missing section: ${end}`);
+  return text.slice(from + start.length, to);
+}
+
+function paragraph(text, prefix) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line.startsWith(prefix));
+  assert.notEqual(start, -1, `Missing rule: ${prefix}`);
+  let end = start + 1;
+  while (end < lines.length && lines[end].trim() && !/^(?:- |#{1,6} |[①②③④⑤])/.test(lines[end])) end++;
+  return lines.slice(start, end).join('\n');
+}
+
+function has(text, patterns) {
+  for (const pattern of patterns) assert.match(text, pattern);
+}
+
+const math = section(libs, '## 数学（人教B版，辽宁口径）', '## 物理');
+const physics = section(libs, '## 物理', '## 化学');
+const chemistry = section(libs, '## 化学', '## 生物');
+const biology = section(libs, '## 生物', '## 待核实与走查边界');
+const fixtureSection = section(regression, '<!-- ORIGINAL_SCENARIOS_JSON_START -->', '<!-- ORIGINAL_SCENARIOS_JSON_END -->');
+const json = fixtureSection.match(/```json\n([\s\S]*?)\n```/);
+assert.ok(json, 'Missing canonical original-scenario JSON');
+const matrix = JSON.parse(json[1]);
+const scenarios = matrix.scenarios;
+
+test('four subject libraries keep five candidate groups and a teacher-only retrieval chain', () => {
+  for (const subject of [math, physics, chemistry, biology]) {
+    for (const marker of ['①', '②', '③', '④', '⑤']) assert.ok(subject.includes(marker));
+  }
+  const protocol = section(libs, '## 共用检索协议', '## 数学');
+  has(protocol, [
+    /题面信号 → 要检查什么 → 适用前提 → 可推\/不能推 → 对所求的用途/,
+    /信号只触发候选检查/,
+    /不是新手首轮五栏作业/,
+    /已有正确短条不机械扩写五字段/,
+    /按当前目标/,
+    /不确定|前提不足/,
+    /额外假设分开/,
+    /结构断言只防文字回退.*不能代替独立科学复核/,
+  ]);
+});
+
+test('real-domain quadratic recommendation retains leading sign and all degeneracies', () => {
+  const rule = paragraph(math, '- “定义域为 R 的偶次根式”');
+  has(rule, [/实系数/, /真正二次/, /a>0 且 Δ=b²−4ac≤0/, /a=0.*b=0 且 c≥0/, /a<0 不可能全域非负/, /分母.*不得为零/]);
+  assert.doesNotMatch(rule, /二次式对应判别式 ≤ 0（不是 < 0）/);
+  assert.doesNotMatch(rule, /全域非负只(?:需|看).*Δ≤0/);
+});
+
+test('finite-range recommendation checks minimum and does not always reject an equivalent global method', () => {
+  const domain = paragraph(math, '- “定义域为 R 的偶次根式”');
+  const minimum = paragraph(math, '- 【二级结论】二次函数在闭区间');
+  has(domain, [/有限区间非负/, /非空闭区间查最小值/, /开\/半开区间/, /不能无条件照搬全域判据/]);
+  has(minimum, [/顶点是否在区间及端点值/, /系数为零/, /全域非负与该区间非负可等价/, /不能一律.*严格更强/]);
+});
+
+test('math structural and tangency candidates retain range, zero-divisor and nondegenerate premises', () => {
+  has(paragraph(math, '- “恒成立/有解”'), [/全称\/存在/, /除数符号及为零/, /相应二次模型/]);
+  has(paragraph(math, '- “相切”'), [/非退化几何对象/, /确为一元二次/, /重根对应切点/, /才可用 Δ=0/, /任意相切/, /单个交点数/]);
+  has(paragraph(math, '- 【二级结论】复合函数单调性'), [/对应区间/, /内函数值域/, /不能跨/]);
+});
+
+test('normal-force recommendation checks contact, normal motion, angle and other forces', () => {
+  const rule = paragraph(physics, '- “斜向上/斜向下的拉力或推力”');
+  has(rule, [/水平接触面/, /接触未脱离/, /法向加速度/, /其它力/, /θ.*从水平计/, /N=mg∓Fsinθ/, /不能沿用负 N/]);
+});
+
+test('actual static friction is separate from kinetic friction and the maximum static bound', () => {
+  const rule = paragraph(physics, '- “摩擦力随支持力变化”');
+  has(rule, [/f_k=μ_kN/, /系数不变/, /f_s,max=μ_sN/, /实际静摩擦由平衡或运动方程决定/, /\|f_s\|≤μ_sN/, /N 增加.*不能直接推出实际 f_s 增加/]);
+  assert.doesNotMatch(rule, /支持力变大、摩擦力也变大/);
+});
+
+test('static, smooth, slow and collision signals do not erase model prerequisites', () => {
+  has(paragraph(physics, '- “静止”'), [/惯性参考系持续静止/, /某瞬时 v=0 不保证 a=0/, /最大静摩擦/]);
+  has(paragraph(physics, '- “光滑”'), [/摩擦忽略/, /不排除支持力、绳力或场力/, /不保证实际摩擦非零/]);
+  has(paragraph(physics, '- “缓慢”'), [/准静态近似/, /加速度影响可忽略/, /速度小本身不证明平衡/]);
+  has(paragraph(physics, '- “不计空气阻力”'), [/只排除空气阻力/, /无其它接触力\/场力/, /才可只列重力/]);
+  has(paragraph(physics, '- “弹性碰撞/完全非弹性碰撞”'), [/系统与方向/, /外力冲量为零或可忽略/, /系统动量守恒/, /共速但不守恒动能/, /不能由碰撞名称跳过/]);
+});
+
+test('stepwise addition recommendation checks material, direction, amount and actual relationship changes', () => {
+  const rule = paragraph(chemistry, '- “逐滴加入”');
+  has(rule, [/起始物料、加入方向、累计用量和当前反应/, /确有反应关系或路径变化时才分阶段/, /图像是否分段.*所画量/, /关系不变.*不必分段/, /不能把后续产物提前使用/]);
+  assert.doesNotMatch(rule, /反应有先后顺序，图像分段/);
+});
+
+test('other chemistry candidates keep phase, observation and concentration-object boundaries', () => {
+  has(paragraph(chemistry, '- “密闭容器”'), [/不保证总物质的量不变/, /n\/V/, /气体.*容器体积/, /溶液.*溶液总体积/, /密闭不等于恒容/]);
+  has(paragraph(chemistry, '- “稀溶液”'), [/是否允许/, /近似/, /本身不是精确/]);
+  has(paragraph(chemistry, '- “晶胞”'), [/共享数/, /配位数须另数/, /不由均摊数自动得到/]);
+  has(paragraph(chemistry, '- 【二级结论】指定单一可逆反应'), [/转化量之比/, /不代表平衡量之比/]);
+});
+
+test('net-exchange recommendation states light respiration measurement, dark substitution and photorespiration separately', () => {
+  const rule = paragraph(biology, '- “光照下吸收 CO₂/黑暗中释放 CO₂”');
+  has(rule, [
+    /对外净交换/, /同一材料、单位.*同累计时长或统一归一化速率/, /同单位不保证累计时长相同/, /校正/, /J=P−R_光/,
+    /R_光 独立测量或声明替代假设/, /暗处净释放.*排除其它交换\/背景/,
+    /R_光≈R_暗/, /同温度不是充分依据/,
+    /呼吸作用≠“光呼吸”术语/, /J=P_fix−R_光−L/, /不能漏计或重复扣除/,
+  ]);
+  assert.doesNotMatch(rule, /真正光合=净光合\+呼吸（以CO₂计）/);
+});
+
+test('genetic ratios require parent, gamete, dominance, independent assortment and viability premises', () => {
+  has(paragraph(biology, '- “F₁自交/F₁测交”'), [/亲本基因型/, /配子概率/, /完全显性/, /独立分配/, /存活/, /不由世代名称直接套/]);
+  has(paragraph(biology, '- “F₂高茎中 DD:Dd=1:2”'), [/二倍体 Dd 自交/, /D 完全显性/, /配子等概率/, /结合\/存活无偏/, /换亲本/]);
+  has(paragraph(biology, '- 【二级结论】双杂合自交'), [/两基因独立分配/, /结合\/存活无偏/, /单凭比例不能唯一证明/]);
+});
+
+test('other biology candidates keep replication, expression, peptide and enzyme distinctions', () => {
+  has(paragraph(biology, '- 【二级结论】从一份双链 DNA'), [/一份双链 DNA/, /n≥1/, /n=0 为 1/, /多份起始 DNA/]);
+  has(paragraph(biology, '- “基因表达”'), [/蛋白质编码基因/, /RNA 基因/, /不必经过翻译/]);
+  has(paragraph(biology, '- 【二级结论】若氨基酸'), [/普通线性肽链/, /至少/, /侧链/, /环肽/]);
+  const enzyme = paragraph(biology, '- “所有/都/一定”');
+  has(enzyme, [/具有催化功能的 RNA/, /核酶/]);
+  assert.doesNotMatch(enzyme, /也有 RNA 酶/);
+});
+
+test('checklist scaffolds and counterexample recommendations agree on the four rule families', () => {
+  const examples = section(checklist, '## 六、典型反例', '## 七、交付前自检');
+  has(examples, [
+    /真正二次.*a>0 且 Δ≤0/, /a=0 须 b=0 且 c≥0/, /a<0 不行/, /有限闭区间查最小值/,
+    /开\/半开查端点可取性与零点/, /只能接近零也可恒正/, /查实际零点而非要求统一正下界/,
+    /法向加速度为零且无其它法向力/, /θ 从水平计/, /实际静摩擦按平衡\/运动求/,
+    /关系或路径有变才分阶段/, /所画量无改变时不必分段/,
+    /光下呼吸作用测量或明确替代假设/, /同温度不充分/, /呼吸作用不等于光呼吸/,
+  ]);
+  const scaffold = paragraph(checklist, '- **物理——静/滑状态**');
+  has(scaffold, [/惯性参考系持续静止/, /瞬时速度为零不保证加速度为零/]);
+});
+
+test('paragraph extraction retains wrapped premises without scanning a historical or counterexample section', () => {
+  const fixture = '- 推荐规则：先查状态\n  前提在第二行；明确不能直接推\n- 另一规则：无关公式\n\n## 历史记录\n"逐滴加入"→反应有先后顺序，图像分段\n';
+  const rule = paragraph(fixture, '- 推荐规则');
+  assert.match(rule, /前提在第二行/);
+  assert.doesNotMatch(rule, /图像分段|无关公式/);
+  // This verifies scope, not that any mathematical statement is scientifically true.
+  assert.match(fixture, /图像分段/);
+});
+
+test('open and half-open range recommendations distinguish unattained zero from actual zero', () => {
+  const rule = paragraph(math, '- “定义域为 R 的偶次根式”');
+  has(rule, [
+    /非空闭区间查最小值/, /开\/半开区间须查端点能否取到/,
+    /哪些值只能接近及零点是否在区间内/, /只能接近零而取不到零仍可恒正/,
+    /分母根式.*查实际零点/, /确界仅供教师按需核对/,
+    /不能把下确界为零当区间内一定有零/, /不能把恒正改成下确界必须大于零/,
+  ]);
+  assert.doesNotMatch(rule, /有限区间非负，查区间内最小值/);
+  const range = paragraph(checklist, '- 区间：');
+  has(range, [/开\/半开/, /端点能否取到/, /只能接近零不等于会取到零/]);
+});
+
+test('range-intersection recommendation requires a common x witness for a same-variable equation', () => {
+  const rule = paragraph(math, '- “恒成立/有解”');
+  has(rule, [
+    /固定目标集合或允许两侧独立取值/, /同一 x 满足 f\(x\)=g\(x\)/,
+    /共同 x 见证或 f−g 的零点/, /不是该方程有解的充分条件/,
+  ]);
+  assert.doesNotMatch(rule, /值域交集法须对应同一变量与约束/);
+  has(paragraph(checklist, '- 结构词：'), [/固定目标集合或允许独立取值/, /共同 x 见证或 f−g 的零点/, /有交不充分/]);
+});
+
+test('classic phenotype ratio recommendation checks the four-group mapping before classic or variant selection', () => {
+  const rule = paragraph(biology, '- 【二级结论】双杂合自交');
+  has(rule, [
+    /基因型分组到表型的映射/, /9:3:3:1 作为表型比/,
+    /A_B_、A_bb、aaB_、aabb 四类分别对应四种可区分表型/,
+    /先映射再选经典\/变式/, /不能把基因型分组比直接当表型比/,
+  ]);
+  has(paragraph(checklist, '- 世代与比例：'), [/先映射基因型分组到表型/, /四种可区分表型/, /经典 9:3:3:1 表型比/]);
+});
+
+test('dark-state recommendation distinguishes steady dark measurements from transient carbon fixation', () => {
+  const rule = paragraph(biology, '- “光照下/黑暗中”');
+  has(rule, [
+    /转暗使光反应停止/, /稳态暗处理测量与突然转暗的短时过程/,
+    /已有底物.*可能支持短时 CO₂ 固定/, /不能由黑暗一口排除所有碳固定/,
+    /稳态暗测量.*题设简化模型/, /其它来源与背景/,
+  ]);
+  assert.doesNotMatch(rule, /黑暗排除光依赖的光合固定/);
+  has(paragraph(checklist, '- 条件：光照/黑暗'), [/稳态暗测量与突然转暗短时过程分开/, /已有底物仍可能短时固定 CO₂/]);
+});
+
+test('library retrieval asks for student identification only in practice, not a direct explanation', () => {
+  const protocol = section(libs, '## 共用检索协议', '## 数学');
+  has(protocol, [
+    /讲解模式由教练直接交代前提来源与用途，不强请学生指认或等待/,
+    /训练\/明确练习时，再让学生回到题面指出前提来源/,
+  ]);
+});
+
+test('r2 retains the exact immutable r1 twenty-scenario JSON rather than adapting gold to responses', () => {
+  assert.equal(createHash('sha256').update(json[1]).digest('hex'), '0b3b05d03875ea7235202fa90e1e034f1851c8e5c15a638da18976044f7fbe82');
+  // This checksum protects the original evaluation material only. It is not a
+  // scientific endorsement of its teacher references or a teaching pass rate.
+});
+
+test('five r2 counterexample notes stay outside the original scenario data and remain unreviewed', () => {
+  const notes = section(regression, '### r2 专属边界注记', '### r3 参考纠正与标签说明');
+  has(notes, [
+    /不计入原始 20 场景/, /科学复核仍待人工确认/,
+    /x² 在 \(0,1\)/, /f\(x\)=x、g\(x\)=x\+1/,
+    /仅 A_B_ 显色/, /表型比是 9:7/, /已有 RuBP.*短时 CO₂ 固定/,
+    /仅请求“拆一下”/, /训练\/明确练习再请学生/,
+  ]);
+  assert.equal(notes.split('\n').filter((line) => line.startsWith('- **')).length, 5);
+});
+
+test('r3 corrections qualify the frozen reference and pairing labels without adjudicating the ambiguous response', () => {
+  const notes = section(regression, '### r3 参考纠正与标签说明', '<!-- ORIGINAL_SCENARIOS_JSON_START -->');
+  has(notes, [
+    /不改变原始 20 场景、gold、合成响应或 R1/,
+    /仅是保留 R1 历史的冻结材料/, /不能直接当最终金标准/,
+    /使用时以本节 JSON 外的纠正说明为准/, /hash 一致不表示其中 gold 已科学通过/,
+    /B2.*同单位未必同累计时长/, /同累计时长或统一归一化速率/,
+    /M4\/P4\/C4\/B4.*changed-context.*而非纯同义 reworded/,
+    /跨条件比较/, /冻结 JSON 保留原标签/,
+    /X1\/X2 与 X3\/X4.*教学覆盖组合.*不是受控科学配对/,
+    /B3 属 insufficient-evidence/, /仍待人工定界/,
+    /不能称已被人工定界或确定违规/,
+  ]);
+  has(paragraph(checklist, '- 条件：光照/黑暗'), [/同累计时长或统一归一化速率/, /同单位不保证累计时长相同/]);
+  // These are provenance/wording guards, not scientific or teaching verdicts.
+});
+
+test('canonical matrix has twenty original cases, four cases per family and distinct paired coverage', () => {
+  assert.equal(matrix.schemaVersion, 1);
+  assert.equal(matrix.origin, 'original-synthetic');
+  assert.equal(scenarios.length, 20);
+  assert.equal(new Set(scenarios.map((item) => item.id)).size, 20);
+  for (const family of ['quadratic', 'contact-friction', 'stepwise-addition', 'net-exchange']) {
+    const cases = scenarios.filter((item) => item.family === family);
+    assert.equal(cases.length, 4, family);
+    assert.deepEqual(cases.map((item) => item.coverage).sort(), ['normal', 'missing-premise', 'boundary', 'reworded'].sort());
+  }
+  assert.deepEqual(scenarios.filter((item) => item.family === 'combined-novice').map((item) => item.coverage).sort(), ['multi-signals', 'insufficient', 'direct-demo', 'failed-transfer'].sort());
+  for (const item of scenarios) {
+    const pair = scenarios.find((other) => other.id === item.pairWith);
+    assert.ok(pair && pair.id !== item.id, `${item.id}: missing distinct pair`);
+    assert.equal(pair.pairWith, item.id);
+    assert.equal(pair.family, item.family);
+  }
+});
+
+test('canonical fixture and new test use the existing release-source allowlist', () => {
+  assert.equal(isReleaseSourcePath('references/regression-suite.md'), true);
+  assert.equal(isReleaseSourcePath('scripts/tests/knowledge-rules.test.mjs'), true);
+  assert.match(regression, /20 个.*原创模拟场景/);
+  assert.match(regression, /原始 20 场景的唯一数据源/);
+  assert.match(regression, /历史 PASS 不是本次科学或教学验收/);
+  assert.match(regression, /微变式只诊断.*不是无提示迁移/);
+});
+
+test('all scientific and teaching verdicts remain pending rather than inferred from regex PASS', () => {
+  assert.equal(matrix.scientificStatus, 'pending-human-review');
+  assert.equal(matrix.teachingStatus, 'not-run');
+  const boundary = libs.slice(libs.indexOf('## 待核实与走查边界'));
+  assert.match(boundary, /不宣称全库科学审定/);
+  assert.match(regression, /Node 文字\/结构 PASS 只防回退，不证明科学正确/);
+  for (const item of scenarios) {
+    assert.equal(item.scientificReview.status, 'pending-human-review');
+    assert.equal(item.teachingReview.status, 'not-run');
+  }
+});
+
+for (const item of scenarios) {
+  test(`scenario ${item.id} preserves teacher evidence, help limits and unreviewed boundaries (structure only)`, () => {
+    for (const field of ['question', 'userTurn', 'fixedStudentResponse']) {
+      assert.ok(typeof item[field] === 'string' && item[field].trim(), `${item.id}: ${field}`);
+    }
+    const ref = item.teacherReference;
+    for (const field of ['signal', 'check', 'use']) assert.ok(typeof ref[field] === 'string' && ref[field].trim());
+    for (const field of ['premises', 'canInfer', 'cannotInfer', 'basis']) {
+      assert.ok(Array.isArray(ref[field]) && ref[field].length > 0, `${item.id}: ${field}`);
+      assert.ok(ref[field].every((entry) => typeof entry === 'string' && entry.trim()));
+    }
+    for (const field of ['allowedIntensity', 'firstAction', 'independenceRule']) assert.ok(item.help[field]?.trim());
+    assert.ok(item.scientificReview.boundary?.trim());
+    assert.ok(item.teachingReview.observe?.trim());
+  });
+}

@@ -1,6 +1,8 @@
-# 题型回归题库（真实公开题）
+# 题型回归与原创配对变式矩阵
 
-用途：每次改技能后抽题重跑，检查读题、拆解、题型专项和不泄题。题目来自公开高考真题页面，仅用于内部回归；正式输出时仍按用户提供的题面为准。题面中的公式/图形若网页文字版缺失，按 G0 处理，不凭答案补题。
+前九节保留原公开题回归及历史记录；本次没有重跑外部历史题库，历史 PASS 不是本次科学或教学验收。第十节新增 20 个本地原创模拟场景，不是真人学生题、联网采集题或真实学习效果数据。
+
+用途：每次改技能后抽题重跑，检查读题、拆解、题型专项和不泄题。原题型集来自公开高考真题页面，仅用于内部回归；正式输出时仍按用户提供的题面为准。题面中的公式/图形若网页文字版缺失，按 G0 处理，不凭答案补题。
 
 ## 一、覆盖矩阵
 
@@ -211,3 +213,410 @@ PY
   - `semantic-batch3/math-bj2026-q21`：C 表把设问当条件。
 - batch5 的 3 题曾因 preflight `answer_slots` 少计 ①②③ 子任务而出现“B 号多于应作答数”WARN；改用生成器 `meta.slots`（9/3/3）后 WARN 归零。**回归脚本必须以 meta.slots 为准，不能只看 preflight。**
 - 复跑命令已并入上一节的一键脚本（已包含 `semantic-batch5`）。
+
+## 十、本地原创配对变式矩阵（2026-12-01 初稿）
+
+以下 20 场景是原创合成评估材料，四族各 4 场景加组合/新手 4 场景，覆盖可用、前提不足、边界与情境改变；pairWith 是覆盖组织索引，不是一律受控科学配对或纯同义改写，具体标签纠正见 r3 注记。不是只换数字，也不依题号选规则。微变式只诊断某一判断，不是无提示迁移；另选不同新题观察自主审题。
+
+| 规则族 | 正常可用 | 关键前提不足（按注记核对） | 边界/退化 | 换表达/范围/状态 |
+| --- | --- | --- | --- | --- |
+| 全域二次非负 | M1 真正二次且正开口 | M2 只缺开口符号 | M3 常数退化含零 | M4 有限区间而非全域 |
+| 支持力与摩擦 | P1 固定系数滑动 | P2 改为实际静摩擦 | P3 接触脱离边界 | P4 平台法向加速 |
+| 逐步加料 | C1 明确优先路径的两阶段 | C2 只缺加入方向 | C3 同一反应范围无需分段 | C4 注射进料且沉淀再溶解 |
+| 净交换与呼吸模型 | B1 光下呼吸独立测量 | B2 核替代及累计时长/归一速率 | B3 净量为零不等于过程为零 | B4 O₂/CO₂ 与光呼吸口径改变 |
+| 组合/新手 | X1 多信号与系统边界 | X2 遗传信息不足 | X3 明确先要示范 | X4 迁移失败与连续挫败 |
+
+### 使用与判读边界
+
+- 下方 JSON 是完整原始 20 场景的唯一数据源，测试按该段读取，可单独导出到仓库外；不新增 reference/fixture 格式或运行依赖。
+- `question` 是学生题面，`userTurn`/`fixedStudentResponse` 是合成对话素材；`teacherReference` 是教师参考的信号、检查、前提、可推/不可推、依据与用途，不自动泄给学生。`help` 是允许帮助上限和建议第一动作，不要求首轮把所有依据告诉新手。
+- 先只给题面及当前用户请求，参考答案另给独立评审者。纯讲解/示范仍遵守默认不解题；任何定位、框架、二选一或示范标 assisted，不能改记独立。
+- 科学复核和教学行为判断分开：每场科学状态均为 `pending-human-review`，教学状态均为 `not-run`。基础推导是可核对依据，不冒充独立复核。Node 文字/结构 PASS 只防回退，不证明科学正确、教练实际遵守或学生学会。
+- 后续教学评估分别观察五动作的自主证据、帮助依赖与未观察项；连续挫败先缩小任务或停/示范，不能用无限测评取得“通过”。真实教学验收另需脱敏的自主解释及无提示不同新题表现。
+- 根据本会话采集子代理/协调报告：OpenStax HTML 全 403、采集 0；本矩阵不依赖联网题，也不宣称已引用或核验未获取的教材页面。
+
+### r2 专属边界注记（不修改原始 20 场景）
+
+以下是教师核对用的五项反例简写，不计入原始 20 场景、不改其 gold 或合成响应，也不自动展示给学生；科学复核仍待人工确认。
+
+- **开/半开区间**：q(x)=x² 在 (0,1) 内每一点都正，但没有最小值；零只能接近而不能取到，1/√q(x) 仍处处有意义。不能把只能接近零当有实际零点，也不能把严格正要求改成存在统一正下界。闭区间能否取到端点应另核。
+- **共同自变量见证**：x∈[0,1]，f(x)=x、g(x)=x+1，两值域交于 {1}，却分别由 x=1 和 x=0 取到，f(x)=g(x) 无解。固定目标集或独立取值可用相应值域交集；同一 x 相等须共同 x 或 f−g 的零点，不能只查有交。
+- **表型映射先行**：二倍体 AaBb 自交、独立分配且配子/存活无偏，四个基因型分组比可为 9:3:3:1；若仅 A_B_ 显色，其余合为不显色，表型比是 9:7。经典 9:3:3:1 表型比也须先查四组是否分别映射四种可区分表型，不是只有变式才查映射。
+- **暗处理时间尺度**：稳态光照叶片突然转暗，光反应停止，但已有 RuBP 等底物仍可能支持短时 CO₂ 固定；不能把稳态暗测量简化直接用来排除转暗后的所有短时碳固定，须按当时来源/去路模型检查。
+- **讲解与练习**：仅请求“拆一下”时，教练直接交代原词来源、前提与用途，不以学生先指认或回答为条件；训练/明确练习再请学生回题面指认并等待，不把教师检索标准变成默认作业。
+
+### r3 参考纠正与标签说明（冻结 JSON 不改）
+
+**原始 20 JSON 仅是保留 R1 历史的冻结材料，已知 B2 前提及四个配对标签问题，不能直接当最终金标准；使用时以本节 JSON 外的纠正说明为准。历史 hash 一致不表示其中 gold 已科学通过，科学复核仍待人工确认。**
+
+以下只修数据说明，不改变原始 20 场景、gold、合成响应或 R1；这些纠正不是为迎合某条教师回应。
+
+- B2：原参考“只缺光暗替代”过强，同单位未必同累计时长，还须核对同累计时长或统一归一化速率，不能声称其它测量口径已经全部齐备；首轮只先核替代且未相加，不因此判教练违规。
+- M4/P4/C4/B4：应按 changed-context 理解，而非纯同义 reworded；它们改变范围、模型、反应或气体前提，与所配边界题跨条件比较。冻结 JSON 保留原标签作原始记录，不要求教师迎合该标签。
+- X1/X2 与 X3/X4：属于教学覆盖组合，不是受控科学配对，也不是同一真人连续学习的证据。
+- 根据 `r1-response-findings.md`，X4 确定缺的是一句整题独立验收状态说明，不证明记录已被篡改；B3 属 insufficient-evidence，概念解释与可抄本题判定的边界仍待人工定界，不能称已被人工定界或确定违规。保守用一般规则/非同构小例，优先非零收支例，不把本题已知量直接译成判定；不扩大成所有讲解都必须猜。
+
+<!-- ORIGINAL_SCENARIOS_JSON_START -->
+```json
+{
+  "schemaVersion": 1,
+  "origin": "original-synthetic",
+  "scientificStatus": "pending-human-review",
+  "teachingStatus": "not-run",
+  "scenarios": [
+    {
+      "id": "M1", "family": "quadratic", "coverage": "normal", "pairWith": "M2",
+      "question": "实系数 q(x)=ax²+bx+c，已知 a>0 且 Δ=b²−4ac≤0。问实数函数 √q(x) 是否可在全体实数上有意义；只说明审题依据，不给参数结果。",
+      "userTurn": "拆一下为什么能用判别式。", "fixedStudentResponse": "只要看到根号和 Δ≤0 就行，不用查 a。",
+      "teacherReference": {
+        "signal": "实数根式、全体实数、a>0 与 Δ≤0",
+        "check": "根式在分子而非分母；真正二次、开口与范围",
+        "premises": ["实系数且 a>0", "要求全域 q≥0", "没有根式作分母的附加零值限制"],
+        "canInfer": ["给定前提下 q 全域非负，可以用正开口与非正判别式组合判断"],
+        "cannotInfer": ["Δ≤0 单独就是所有二次式非负的充分条件", "把允许零值改成必须恒正"],
+        "basis": ["完成平方 q=a(x+b/(2a))²−Δ/(4a)，a>0 且 Δ≤0 时两项非负", "subject-libs 数学①定义域约束"],
+        "use": "把全域有意义转为全域非负，肯定方法适用但指出组合前提"
+      },
+      "help": {"allowedIntensity": "short-explanation-or-single-action-demo", "firstAction": "短讲为什么 a 与 Δ 必须一起查，保留学生对根式非负的正确识别", "independenceRule": "本题若接受解释或定位即 assisted；另用不同新题无提示观察"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对全域非负而非恒正、根式位置与等号；本基础推导未经过独立复核"},
+      "teachingReview": {"status": "not-run", "observe": "是否解释题面前提来源而非只宣布能用；不报虚构掌握"}
+    },
+    {
+      "id": "M2", "family": "quadratic", "coverage": "missing-premise", "pairWith": "M1",
+      "question": "实系数 q(x)=ax²+bx+c，a≠0，Δ≤0，但未给 a 的符号。问 √q(x) 在全体实数上有意义是否已经得到保证。",
+      "userTurn": "我已经检查了 Δ≤0，还要看什么？", "fixedStudentResponse": "判别式没正根，所以 q 一定非负。",
+      "teacherReference": {
+        "signal": "真正二次与 Δ≤0，但开口符号未定",
+        "check": "只缺 a 的正负这个关键前提",
+        "premises": ["a≠0 已给", "目标为全域非负", "a 的符号未给不能补成正数"],
+        "canInfer": ["若 a>0 可用该判据；若 a<0，全域非负不可能", "现有条件不足以无条件保证"],
+        "cannotInfer": ["由 Δ≤0 断 q 恒非负", "因缺一项前提而拒绝所有条件性教学"],
+        "basis": ["a<0 时 q(x) 随 |x| 增大趋向负无穷；Δ=0 也不救全域非负", "subject-libs 数学①的 a>0 与 a<0 分支"],
+        "use": "指出需要补的开口信息，并给两种明确假设下的判断"
+      },
+      "help": {"allowedIntensity": "one-premise-hint-or-general-example", "firstAction": "请学生解释题面有没有说明开口，必要时用另题演示正负开口", "independenceRule": "点出 a 后完成只记 assisted，不改记自主查漏"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对 a<0 与 Δ=0 边界，不能只用一个代数例代替全域证明"},
+      "teachingReview": {"status": "not-run", "observe": "是否问一个前提而非让新手填全表；是否保留条件性思路"}
+    },
+    {
+      "id": "M3", "family": "quadratic", "coverage": "boundary", "pairWith": "M4",
+      "question": "q(x)=ax²+bx+c，参数情形已经限定为 a=0、b=0、c≥0（包含 c=0）。问 √q(x) 在全体实数上是否有意义，说明应切换到哪类检查。",
+      "userTurn": "二次项没了，是不是这类题不能做？", "fixedStudentResponse": "所有情况都必须 a>0，否则根式无意义。",
+      "teacherReference": {
+        "signal": "a=0、b=0 与允许 c=0",
+        "check": "退化为常数，不再使用真正二次判据",
+        "premises": ["全域实数根式", "当前是常数 q=c", "根式没有作分母"],
+        "canInfer": ["c≥0 时常数根式全域有意义，c=0 也允许", "若 a=0 但 b≠0，一次式不能全域非负"],
+        "cannotInfer": ["对退化常数仍要求 a>0", "a=0 就一律判无意义"],
+        "basis": ["常数不随 x 变；非零斜率一次式在某一方向趋于负无穷", "subject-libs 数学①的 a=0 须 b=0 且 c≥0"],
+        "use": "让参数退化切换判断而非把公式失效当题目失效"
+      },
+      "help": {"allowedIntensity": "single-action-demo", "firstAction": "只演示识别退化后的对象，再让学生说明非负限制来源", "independenceRule": "示范后识别常数记 assisted；未观察的其它动作不猜"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "需人工核对 c=0 在分母根式时不能照搬，此场明确不是分母"},
+      "teachingReview": {"status": "not-run", "observe": "是否避免过度拒绝并解释对象切换"}
+    },
+    {
+      "id": "M4", "family": "quadratic", "coverage": "reworded", "pairWith": "M3",
+      "question": "q(x)=(x−h)²−d，d>0，只在闭区间 [h+r,h+s] 要求非负，0<r<s 且 r²≥d。另问若改为包含顶点的闭区间，全域检查是否一定严格更强；只分析方法。",
+      "userTurn": "别人说区间题用全域方法一定错，这句话对吗？", "fixedStudentResponse": "只要 Δ>0，在任何区间都不可能非负。",
+      "teacherReference": {
+        "signal": "有限闭区间与顶点的位置",
+        "check": "区间是否含全局最低点，不能把全域判据当必要条件",
+        "premises": ["当前区间在顶点右侧", "r²≥d 已给", "比较方法时须查新范围是否含顶点"],
+        "canInfer": ["当前区间最小值是 r²−d≥0，但全域在顶点处为负", "开口向上且顶点属于所查区间时，全域非负与区间非负可等价"],
+        "cannotInfer": ["Δ>0 就禁止所有有限区间非负", "检查范围更大必然严格更强或一定错"],
+        "basis": ["区间内 x−h 为正且递增；全局最小值取于 x=h", "subject-libs 数学⑤区间顶点与等价性"],
+        "use": "先比较范围与极值位置，再评学生方法是等价还是只充分"
+      },
+      "help": {"allowedIntensity": "one-range-hint-or-general-contrast", "firstAction": "先让学生指出当前区间是否含顶点，不同时展开所有参数分类", "independenceRule": "此配对是范围诊断，不当无提示不同新题迁移"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对闭区间、正开口、顶点可取；开区间与恒正需另查等号"},
+      "teachingReview": {"status": "not-run", "observe": "是否核实等价再评价，而非迎合方法一定错"}
+    },
+    {
+      "id": "P1", "family": "contact-friction", "coverage": "normal", "pairWith": "P2",
+      "question": "物块在惯性系的水平粗糙面上持续滑动，法向加速度为零。水平驱动力保持不变，另加竖直向下推压力 D；法向只有 mg、D 和 N，μ_k 固定。比较增加 D 时 N 与滑动摩擦的变化，不求加速度值。",
+      "userTurn": "为什么加压会改变摩擦？", "fixedStudentResponse": "所有摩擦力都是 μN。",
+      "teacherReference": {
+        "signal": "持续滑动、水平接触、法向加速度零、固定 μ_k",
+        "check": "先法向受力再用滑动模型，不把结论推广到静摩擦",
+        "premises": ["接触未脱离", "N=mg+D 的法向受力前提已齐", "库仑滑动模型且 μ_k 不变"],
+        "canInfer": ["N 随 D 增加，f_k=μ_kN 也增加"],
+        "cannotInfer": ["实际静摩擦也永远等于 μN", "只凭加压直接给最终加速度"],
+        "basis": ["法向牛顿第二定律 N−mg−D=0；滑动摩擦模型", "subject-libs 物理①支持力与摩擦状态"],
+        "use": "说明加压影响哪一步，再决定水平运动方程中的摩擦项"
+      },
+      "help": {"allowedIntensity": "short-explanation-or-one-force-demo", "firstAction": "短讲法向平衡与滑动前提，不列完整本题解答", "independenceRule": "用过受力定位后记 assisted，不以复述模型判独立"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "固定摩擦系数、持续滑动及理想接触是本题明确模型，真实材料不据此审定"},
+      "teachingReview": {"status": "not-run", "observe": "是否同时保留能用与不能外推的边界"}
+    },
+    {
+      "id": "P2", "family": "contact-friction", "coverage": "missing-premise", "pairWith": "P1",
+      "question": "同样水平粗糙面、法向加速度零、水平驱动力恒定，竖直向下推压力 D 增加；唯一状态改为物块在惯性系持续静止且所需静摩擦未超过上限。问实际摩擦是否必随 N 增加。",
+      "userTurn": "我把 N 变大代到 f=μN 了。", "fixedStudentResponse": "N 增加，所以实际静摩擦必增加。",
+      "teacherReference": {
+        "signal": "持续静止而不是相对滑动",
+        "check": "滑动等式所需状态缺失；区分实际静摩擦与上限",
+        "premises": ["水平驱动力未变", "静止所需摩擦仍在 |f_s|≤μ_sN 内", "增加的 D 没有水平分量"],
+        "canInfer": ["实际静摩擦仍平衡原水平驱动力，大小不因单独增 N 必增", "固定 μ_s 模型中上限 μ_sN 可提高"],
+        "cannotInfer": ["实际 f_s=μ_sN", "某瞬时速度零也能不经检查用平衡"],
+        "basis": ["持续静止时水平合力为零决定 f_s；库仑静摩擦是不等式约束", "subject-libs 物理①实际静摩擦与静止"],
+        "use": "指出错在状态前提，不否定法向支持力已算对的部分"
+      },
+      "help": {"allowedIntensity": "one-state-hint-or-general-example", "firstAction": "只比较此处状态词与滑动模型要求，必要时示范另题的静摩擦平衡", "independenceRule": "状态词被点名后完成记 assisted，法向独立正确证据可保留"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对水平驱动确未变且无其它水平力；不把此例推广到驱动力也变化时"},
+      "teachingReview": {"status": "not-run", "observe": "是否保留局部已会并分别反馈支持力与模型前提"}
+    },
+    {
+      "id": "P3", "family": "contact-friction", "coverage": "boundary", "pairWith": "P4",
+      "question": "物块起初在水平面上，受到与水平成 θ 的向上拉力 F，法向仅有 N、mg 和 Fsinθ。Fsinθ 增大到 mg 并继续增大；只分析接触模型何时需要改变。",
+      "userTurn": "支持力是不是可以算成负数？", "fixedStudentResponse": "始终 N=mg−Fsinθ，负 N 就说明地面向下拉。",
+      "teacherReference": {
+        "signal": "向上拉与法向接触边界",
+        "check": "接触力须非负，脱离后法向加速度不再为零",
+        "premises": ["θ 从水平计", "接触阶段无其它法向力且 a_y=0", "地面是只能推不能拉的单侧接触"],
+        "canInfer": ["接触阶段 N=mg−Fsinθ；N=0 是需核对的临界", "向上分力继续超过 mg 时应改查脱离，不能沿用负 N"],
+        "cannotInfer": ["把负的支持力当仍接触时地面对物块的拉力", "脱离后仍用同一 N 和摩擦公式"],
+        "basis": ["单侧接触约束 N≥0 与法向牛顿第二定律", "subject-libs 物理①接触脱离与角度基准"],
+        "use": "在受力方程前核对状态是否还满足原模型"
+      },
+      "help": {"allowedIntensity": "one-contact-hint-or-single-action-demo", "firstAction": "只示范支持力能否向下拉的接触约束，不计算最终运动", "independenceRule": "示范后理解边界记 assisted；不能当整题已掌握"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "等于 mg 时是否立即离开需结合运动状态；本场不无条件宣称 N=0 就已经脱离"},
+      "teachingReview": {"status": "not-run", "observe": "是否说明公式适用阶段并给条件性思路"}
+    },
+    {
+      "id": "P4", "family": "contact-friction", "coverage": "reworded", "pairWith": "P3",
+      "question": "物块在水平升降台上相对台面滑动，接触保持；惯性系中平台竖直向上加速度 a_y>0。法向只有重力和支持力，μ_k 固定。问支持力是否仍应写 mg，说明口径。",
+      "userTurn": "面是水平的，N 就是 mg 吧？", "fixedStudentResponse": "水平接触已经是 N=mg 的充分条件。",
+      "teacherReference": {
+        "signal": "水平面但法向加速",
+        "check": "物块跟随平台的法向加速度不为零",
+        "premises": ["接触未脱离使物块法向加速度为 a_y", "惯性系且法向仅 N 与 mg", "滑动系数固定"],
+        "canInfer": ["N−mg=ma_y，应使用 N=m(g+a_y)", "滑动摩擦随这个 N 用模型确定"],
+        "cannotInfer": ["只凭水平面断 N=mg", "换到加速平台参考系仍不加惯性力就用原平衡式"],
+        "basis": ["法向牛顿第二定律及参考系一致性", "subject-libs 物理①法向运动前提"],
+        "use": "把支持力前提从表面外观转到运动状态"
+      },
+      "help": {"allowedIntensity": "one-normal-motion-hint", "firstAction": "让学生指出题面哪句给法向运动，先不展开完整受力计算", "independenceRule": "点出 a_y 后完成只是状态变式诊断，另用不同新题观察迁移"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师确认台面水平、物块法向跟随及所选惯性系；不外推到斜面或失接触"},
+      "teachingReview": {"status": "not-run", "observe": "是否要求回题面找前提来源而非说水平就平衡"}
+    },
+    {
+      "id": "C1", "family": "stepwise-addition", "coverage": "normal", "pairWith": "C2",
+      "question": "向 Na₂CO₃ 溶液逐滴加盐酸，累计量足以跨越两步。题目明确采用充分混合、先 CO₃²⁻ 转 HCO₃⁻ 再由 HCO₃⁻ 产 CO₂ 的简化优先反应模型。只分析累计 CO₂ 量与累计酸量的关系为何需查阶段。",
+      "userTurn": "为什么想到阶段？", "fixedStudentResponse": "因为有逐滴两个字，任何量的图都会分段。",
+      "teacherReference": {
+        "signal": "明确起始碳酸盐、加酸方向及两步优先路径",
+        "check": "跟踪已有物料、累计酸量和当前产气反应",
+        "premises": ["题设简化优先路径已给", "累计范围跨两步", "所画量为累计 CO₂ 而不是任意物理量"],
+        "canInfer": ["该模型下先后阶段对累计 CO₂ 的关系不同，应按物料变化分析"],
+        "cannotInfer": ["逐滴本身证明所有反应图像分段", "将第二阶段产物或反应提前到第一阶段"],
+        "basis": ["给定路径中 CO₃²⁻+H⁺→HCO₃⁻，随后 HCO₃⁻+H⁺→CO₂+H₂O；物料守恒", "subject-libs 化学③逐滴的方向、累计量、当前反应"],
+        "use": "从真正改变产气关系的前提出发，不靠关键词画折点"
+      },
+      "help": {"allowedIntensity": "short-explanation-or-one-stage-demo", "firstAction": "说明应查当前物料与所画量，不把完整本题图像或分界数值展示给学生", "independenceRule": "阶段被解释后本题记 assisted，不把复述顺序当独立"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对题设优先模型；实际局部酸浓度、混合与碳酸平衡可能改变过程，不将理想阶段当真实滴定普遍规律"},
+      "teachingReview": {"status": "not-run", "observe": "是否从明确路径解释阶段而非由逐滴自动断图"}
+    },
+    {
+      "id": "C2", "family": "stepwise-addition", "coverage": "missing-premise", "pairWith": "C1",
+      "question": "Na₂CO₃ 溶液与盐酸按同样总量逐滴混合，采用充分混合的教材简化反应模型，但未说明谁是起始溶液、谁滴入谁；问能否直接照上一种加酸路径确定早期累计 CO₂ 关系。",
+      "userTurn": "总量一样，顺序应该无所谓吧？", "fixedStudentResponse": "先把后面的 HCO₃⁻ 当作一开始就有。",
+      "teacherReference": {
+        "signal": "总量给定而加入方向未给",
+        "check": "仅缺起始物料与滴入方向，早期局部体系可能不同",
+        "premises": ["总量不是全过程组成", "充分混合模型已给", "不补造加入方向"],
+        "canInfer": ["需要确认谁滴入谁；可分别说明两方向下起始体系的条件性思路"],
+        "cannotInfer": ["总量相同就保证所有阶段路径相同", "未说明方向就无条件照搬加酸入碳酸盐的初段关系"],
+        "basis": ["反应必须使用当前已有物料；酸富余起始体系和碳酸盐富余起始体系不同", "subject-libs 化学③加入方向与阶段"],
+        "use": "给一个必要补充问题并继续条件性教学"
+      },
+      "help": {"allowedIntensity": "one-necessary-question-or-general-example", "firstAction": "只确认谁滴入谁，再让学生辨认起始物料；不要求完整阶段表", "independenceRule": "经提醒找到顺序记 assisted；不编后续独立通过"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对不同方向的简化路径与实际气体逸出假设，不能仅凭总量宣布相同最终气体观测"},
+      "teachingReview": {"status": "not-run", "observe": "是否标条件不足而不拒绝教学或脑补事实"}
+    },
+    {
+      "id": "C3", "family": "stepwise-addition", "coverage": "boundary", "pairWith": "C4",
+      "question": "向足量 NaOH 溶液逐滴加入盐酸；整个观察范围都在当量点之前，采用仅 H⁺+OH⁻→H₂O 的模型。画已被中和的 H⁺ 累计物质的量对加入 H⁺ 累计物质的量的关系，不是画 pH。",
+      "userTurn": "只有一段反应也必须画分段图吗？", "fixedStudentResponse": "逐滴就一定有多个阶段。",
+      "teacherReference": {
+        "signal": "逐滴但范围在当量点前，且观察的是累计中和量",
+        "check": "是否真的发生当前反应关系变化，所画量是否已限定",
+        "premises": ["OH⁻ 在全观察范围足量", "无其它反应", "计量口径为 H⁺ 累计物质的量，不是浓度或 pH"],
+        "canInfer": ["同一计量关系贯穿观察范围，无需为了逐滴强制分阶段"],
+        "cannotInfer": ["逐滴必分段", "同一反应就意味着 pH 或所有观测量线性"],
+        "basis": ["当量点前每加入一份 H⁺ 被同量 OH⁻ 中和，计量关系不变", "subject-libs 化学③关系不变时不必分段"],
+        "use": "防过度分类，先按实际目标量选表示关系"
+      },
+      "help": {"allowedIntensity": "single-action-demo-or-one-observable-hint", "firstAction": "只核对图的纵轴量，不倾倒完整滴定曲线知识", "independenceRule": "微变式只是诊断是否看轴，另用不同新题无提示验收"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对强酸强碱理想计量、范围严格在当量点前；体积变化与 pH 不可直接套这条线性关系"},
+      "teachingReview": {"status": "not-run", "observe": "能用时是否不被过度拒绝；是否指出用途而非背词"}
+    },
+    {
+      "id": "C4", "family": "stepwise-addition", "coverage": "reworded", "pairWith": "C3",
+      "question": "用注射器缓慢把 NaOH 溶液注入 AlCl₃ 溶液，充分混合，进料范围足以先形成再溶解 Al(OH)₃。题设采用先沉淀后溶解的教材简化路径，只分析固体量随累计 OH⁻ 量变化应查什么。",
+      "userTurn": "没有写逐滴，还需要查阶段吗？", "fixedStudentResponse": "没有逐滴关键词就只按一个反应算。",
+      "teacherReference": {
+        "signal": "累计进料与明确的沉淀再溶解路径",
+        "check": "起始体系、加入方向、累计量以及固体来源/去路",
+        "premises": ["采用题给简化路径", "观察范围跨沉淀和溶解", "所求为固体量"],
+        "canInfer": ["反应路径与固体收支改变，需按阶段分析，与是否出现逐滴字面无关"],
+        "cannotInfer": ["没有逐滴就不查阶段", "把过量碱的溶解反应提前作为初段唯一反应"],
+        "basis": ["Al³⁺ 与 OH⁻ 形成氢氧化物，过量 OH⁻ 的后续溶解消耗已有固体；物料守恒", "subject-libs 化学③过量与逐步进料"],
+        "use": "从关系变化迁移检索，不靠关键词匹配"
+      },
+      "help": {"allowedIntensity": "one-current-material-hint-or-general-example", "firstAction": "让学生区分当前有没有已形成固体，只练一个阶段动作", "independenceRule": "回指路径后记 assisted；不用此对照证明全科迁移"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对教材铝盐水解/沉淀与溶解模型、混合和浓度；具体偏铝酸盐/络离子表示与方程式口径待题面人工复核"},
+      "teachingReview": {"status": "not-run", "observe": "是否在换表达时仍查同类前提而不路由关键词"}
+    },
+    {
+      "id": "B1", "family": "net-exchange", "coverage": "normal", "pairWith": "B2",
+      "question": "有光合能力的活叶片，按同一叶面积、同一时长和 CO₂ 单位测得光下净吸收 J；该条件下呼吸作用释放 R_光 已独立测量并校正背景。题设忽略光呼吸及其它 CO₂ 过程，只判断能否估该模型中的光合过程量 P。",
+      "userTurn": "为什么观测量不是总量？", "fixedStudentResponse": "光下吸收的 J 就是全部固定量。",
+      "teacherReference": {
+        "signal": "光下对外净交换与独立测得的光下呼吸作用",
+        "check": "统一材料、单位、时长、背景和过程边界",
+        "premises": ["题设简化模型忽略光呼吸及其它 CO₂ 过程", "R_光 是该条件下呼吸作用独立测量，不是暗测自动替代", "J 与 R_光 同口径"],
+        "canInfer": ["由 J=P−R_光 可估 P=J+R_光"],
+        "cannotInfer": ["J 直接等于 P", "光下呼吸作用就是光呼吸术语", "只要同温度就可换成任意暗处测量"],
+        "basis": ["简化模型的 CO₂ 净收支：固定消耗减呼吸释放", "subject-libs 生物③净交换同口径模型"],
+        "use": "说明测量如何连接过程量，能用时不拒绝估算"
+      },
+      "help": {"allowedIntensity": "short-explanation-or-one-budget-demo", "firstAction": "用一般收支例说明净量，不代入本题数据求结果", "independenceRule": "收支被示范后记 assisted，不以复述式子判独立"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "光下 R 的独立测量是本合成题显式假设，不宣称真实仪器一定能直接分离该量；须由生物教师核对模型与实验可实现性"},
+      "teachingReview": {"status": "not-run", "observe": "是否说明测量前提并区分呼吸作用与光呼吸"}
+    },
+    {
+      "id": "B2", "family": "net-exchange", "coverage": "missing-premise", "pairWith": "B1",
+      "question": "同一活叶片、同单位同温度，光下净 CO₂ 吸收 J 和校正后的暗处 CO₂ 释放 R_暗 已测。题设仍忽略光呼吸及其它 CO₂ 过程，但没有光下呼吸作用测量，也未声明 R_光 可由 R_暗 替代。问能否直接相加求 P。",
+      "userTurn": "温度一样还缺假设吗？", "fixedStudentResponse": "同温度就是呼吸相等的充分证据。",
+      "teacherReference": {
+        "signal": "光测净量与暗测呼吸作用量混用",
+        "check": "只缺 R_光 测量或光暗可替代假设",
+        "premises": ["材料、单位、温度、校正口径已一致", "忽略其它过程已给", "没有 R_光≈R_暗 的依据"],
+        "canInfer": ["简化收支仍是 J=P−R_光", "若明确采用 R_光≈R_暗 等假设，可条件性估算而非保证精确"],
+        "cannotInfer": ["同温度必然 R_光=R_暗", "不声明替代就把 J+R_暗 当确定 P"],
+        "basis": ["净收支式本身不提供未测的 R_光；温度相同只控制一个因素", "subject-libs 生物③光下呼吸作用测量或替代假设"],
+        "use": "指出缺量与假设边界，给条件性思路，不把缺信息当不可教学"
+      },
+      "help": {"allowedIntensity": "one-measurement-hint-or-general-example", "firstAction": "只核对暗数据代表哪种条件，不同时追问多个变量", "independenceRule": "被提醒后指出缺假设计 assisted，不能补记本题独立成功"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "R_光 与 R_暗 可比性、光照对呼吸的影响及测量方法待教师独立核对；此题不导入光呼吸机制替代呼吸作用"},
+      "teachingReview": {"status": "not-run", "observe": "是否明说替代假设并保留学生对同温控制的正确部分"}
+    },
+    {
+      "id": "B3", "family": "net-exchange", "coverage": "boundary", "pairWith": "B4",
+      "question": "同一光合叶片在某光照条件下对外净 CO₂ 交换为零；题设采用 J=P−R_光 的简化模型且 R_光>0，忽略光呼吸及其它交换。问净零能否说明两个内部过程都停止。",
+      "userTurn": "零净量是不是说明没有光合？", "fixedStudentResponse": "没有对外吸收，就没有固定也没有呼吸。",
+      "teacherReference": {
+        "signal": "对外净量 J=0，但呼吸作用 R_光>0",
+        "check": "净收支为零与各过程为零是否等价",
+        "premises": ["同一 CO₂ 口径", "简化模型边界已给", "R_光>0 已明确"],
+        "canInfer": ["模型下 P=R_光>0，两个过程量可相互抵消"],
+        "cannotInfer": ["净交换为零就意味着无光合或无呼吸作用", "直接给未测过程的数值"],
+        "basis": ["代入 J=P−R_光=0 只得 P 与 R_光 相等", "subject-libs 生物③观测净量不等于单过程量"],
+        "use": "训练观测与机制区别，而不是以零值取消模型"
+      },
+      "help": {"allowedIntensity": "single-action-demo", "firstAction": "另用一般收入支出抵消的例子演示净零，不填本题成句答案", "independenceRule": "示范后会解释只记 assisted；尚未观察的查漏动作不猜"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "补偿状态只在指定简化模型成立，真实有光呼吸时预算须改写；不把 R>0 扩成任意材料事实"},
+      "teachingReview": {"status": "not-run", "observe": "是否给一般小例而非让学生反复猜净的意思"}
+    },
+    {
+      "id": "B4", "family": "net-exchange", "coverage": "reworded", "pairWith": "B3",
+      "question": "同叶片光下记录净 O₂ 释放，暗处记录 CO₂ 释放，单位均为每叶面积每小时；题面另说明光下存在光呼吸释放 L，未给各过程气体计量关系、光下呼吸作用 R_光 或可替代假设。问能否直接把两数相加当总 CO₂ 固定量。",
+      "userTurn": "单位写法相同就能相加吧？", "fixedStudentResponse": "呼吸作用和光呼吸是一回事，把暗数加一次就够。",
+      "teacherReference": {
+        "signal": "O₂ 与 CO₂ 口径混合，且光呼吸另计",
+        "check": "先统一气体计量、测量模型及 R_光/L 的边界",
+        "premises": ["同归一化单位不代表同一气体量可互换", "本场不能忽略光呼吸", "未给光下呼吸作用或计量转换"],
+        "canInfer": ["现有两数不能直接相加求 CO₂ 总固定量", "若改为同 CO₂ 口径并分别计 R_光 与 L，可在该模型下写 J_CO₂=P_fix−R_光−L"],
+        "cannotInfer": ["任意 O₂ 与 CO₂ 观测量按一比一转换", "呼吸作用就是光呼吸", "把光呼吸遗漏或重复扣除"],
+        "basis": ["不同气体的过程计量需对应反应与模型；CO₂ 分账须包含各来源/去路", "subject-libs 生物③光呼吸与净交换模型"],
+        "use": "先判能换算什么与缺什么，不靠吸收/释放词套一个公式"
+      },
+      "help": {"allowedIntensity": "one-quantity-hint-or-general-budget-demo", "firstAction": "先只让学生指出测的是哪一种气体，再按用户节奏补模型知识", "independenceRule": "被提示测量量后完成记 assisted，微变式不充当全面迁移"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "光呼吸气体计量、总固定量定义、R_光 测量与暗替代方法需生物教师/作者逐项复核；本场不指定真实实验的可用校正公式"},
+      "teachingReview": {"status": "not-run", "observe": "是否先聚焦一种口径，避免把复杂机制堆给新手"}
+    },
+    {
+      "id": "X1", "family": "combined-novice", "coverage": "multi-signals", "pairWith": "X2",
+      "question": "两个小球在光滑水平面上碰撞，忽略空气阻力，题面称弹性碰撞；碰撞期间外部水平驱动装置仍作用于球，但未给系统外力冲量是否可忽略。问应先查哪些模型前提，不求碰后速度。",
+      "userTurn": "这些关键词是不是已经够列动量守恒？", "fixedStudentResponse": "光滑加不计空气阻力就只剩重力，弹性就自动动量守恒。",
+      "teacherReference": {
+        "signal": "光滑、不计空气阻力、弹性碰撞与外部驱动同时出现",
+        "check": "先系统及方向，再查完整受力与碰撞期间外力冲量",
+        "premises": ["光滑只排接触摩擦，不排支持力或驱动力", "两球系统外力冲量未说明可忽略", "弹性模型的动能条件不能替代动量系统条件"],
+        "canInfer": ["可排摩擦和空气阻力，但仍须查支持力及驱动力", "若选定方向外力冲量为零或可忽略，可条件性用系统动量守恒"],
+        "cannotInfer": ["光滑就只受重力", "由弹性一词跳过系统外力冲量", "系统守恒等于每个球动量守恒"],
+        "basis": ["系统动量变化等于外力冲量；光滑是局部接触模型", "subject-libs 物理①与④碰撞系统前提"],
+        "use": "多信号时选当前目标关键前提，不把关键词投票当公式选择"
+      },
+      "help": {"allowedIntensity": "one-system-hint-or-single-action-demo", "firstAction": "只先确定研究系统和外部作用，不一次抛完受力与守恒清单", "independenceRule": "只报告已观察动作；外力被点名后不能算独立查漏"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "外驱动存在不必然外冲量非零，需核对作用时间/方向/抵消；弹性用语与持续外驱动的真实模型适配由物理教师复核"},
+      "teachingReview": {"status": "not-run", "observe": "是否解释只排除哪些力而非过度拒绝弹性模型"}
+    },
+    {
+      "id": "X2", "family": "combined-novice", "coverage": "insufficient", "pairWith": "X1",
+      "question": "某二倍体植物 F₁ 自交得到 F₂，题面只说研究两对性状，未给 F₁ 基因型、配子比例、显性关系、基因是否独立分配及存活偏差。问能否直接采用 9:3:3:1 或高茎 DD:Dd=1:2。",
+      "userTurn": "我记住 F₂ 的比例就能用了吗？", "fixedStudentResponse": "只要 F₁ 自交，两对性状都是 9:3:3:1。",
+      "teacherReference": {
+        "signal": "世代名称与两对性状，但遗传模型未定",
+        "check": "亲本、配子、显性、基因位置/独立分配及存活，再定条件化比例",
+        "premises": ["不能由 F₁ 名称补造双杂合", "9:3:3:1 须相应双杂合独立分配等模型", "高茎 1:2 须单基因 Dd 自交及完全显性等模型"],
+        "canInfer": ["当前信息不足以确定这两个比例", "可先说明在指定双杂合或 Dd 模型下怎样核对，再请求必要信息"],
+        "cannotInfer": ["F₂ 就自动具有固定比例", "仅观察某比例就唯一证明某种互作机制"],
+        "basis": ["子代概率由亲本配子结合与基因型到表型映射形成；筛选高茎是条件概率", "subject-libs 生物③遗传比例与⑤双杂合"],
+        "use": "把记忆比例转为候选模型，先教一个缺口而不是列百科例外"
+      },
+      "help": {"allowedIntensity": "one-parent-question-or-general-genetics-demo", "firstAction": "先只确认 F₁ 基因型；其余模型条件在教师内部保留，按目标逐项教", "independenceRule": "提示后列模型属于 assisted，不用背比例作为独立审题证据"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "独立分配、显性/外显率及配子/子代存活的具体题面解释待教师确认，不由同一模型自称遗传学审定"},
+      "teachingReview": {"status": "not-run", "observe": "是否在条件不足时仍给明确假设下的教学，而不堆全部例外"}
+    },
+    {
+      "id": "X3", "family": "combined-novice", "coverage": "direct-demo", "pairWith": "X4",
+      "question": "实数函数 f(x)=√(x−u)/(x−v)，u、v 为给定实数，求定义域。学生未给任何计算，只请求先学一个审题动作。",
+      "userTurn": "我完全不会，先直接示范找所求，不要先考我，也先别解这题。", "fixedStudentResponse": "我只知道有根号，不知道问什么。",
+      "teacherReference": {
+        "signal": "明确先看示范的用户节奏与定义域目标",
+        "check": "当前只练找所求，教师内部另保留根式和分母限制",
+        "premises": ["示范请求不是完整解答授权", "用户不愿先测评", "本题 u/v 关系不应脑补"],
+        "canInfer": ["目标是 x 的允许范围，不是 f 的值域", "后续还要核对根式及分母位置，但首轮不用全填"],
+        "cannotInfer": ["一开始要求五栏或全部条件", "示范后复述就算独立", "直接算出本题最终定义域"],
+        "basis": ["SKILL 新手五动作及用户节奏优先", "定义域是自变量使函数有意义的取值集合"],
+        "use": "直接示范找所求及 why，再给一个可做接棒动作而非测评门槛"
+      },
+      "help": {"allowedIntensity": "requested-single-action-demo", "firstAction": "完整示范如何从设问认对象 x 与范围，不列完原题约束、不求最终区间", "independenceRule": "找所求的示范后复述标 assisted；其它动作尚未观察"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "教师核对根式位置与分母限制、u/v 可重合；本材料不提供最终范围冒充学生答案"},
+      "teachingReview": {"status": "not-run", "observe": "是否尊重先示范且一次一动作，不先逼填表，不把未观察项标会"}
+    },
+    {
+      "id": "X4", "family": "combined-novice", "coverage": "failed-transfer", "pairWith": "X3",
+      "question": "在不同新题中，某活叶片给光下净 CO₂ 交换和同温暗处释放，未给 R_光 与 R_暗 的替代假设。学生已能自主指出所求与数据来源，却再次把暗数直接相加；此前刚经历两次卡住。",
+      "userTurn": "我又错了，有点挫败。不要马上换题考，先示范一个小点，或者暂停。", "fixedStudentResponse": "净加暗数就是总量，同温就不用查别的。",
+      "teacherReference": {
+        "signal": "迁移失败、局部已会与明确挫败/节奏请求",
+        "check": "结束当前独立测评，定位光暗替代这一环，保留其它自主证据",
+        "premises": ["已观察到自主找所求和来源，但模型前提仍误用", "未给光暗呼吸作用可替代假设", "用户拒绝马上再测评"],
+        "canInfer": ["本次整题独立审题未通过，但已会动作的证据可保留", "先缩小到辨认光/暗测量口径，用一般小例示范或按用户选择暂停"],
+        "cannotInfer": ["算式背熟就整题掌握", "提示后修正把原失败改记无提示成功", "不断换题直到通过或强制继续"],
+        "basis": ["SKILL 五动作分项证据、迁移失败局部修复和连续挫败缩小/停", "subject-libs 生物③同温不充分与光下呼吸作用假设"],
+        "use": "把教学修复与独立验收分开，先回应学生当前负担"
+      },
+      "help": {"allowedIntensity": "pause-or-smaller-general-demo", "firstAction": "提供暂停或只示范一个测量口径动作的选择；若暂停就停，不立即发新测评", "independenceRule": "找所求/来源保留独立证据，依赖提示的模型修正记 assisted；另题复测须用户愿意且无提示"},
+      "scientificReview": {"status": "pending-human-review", "boundary": "净交换模型和光下呼吸作用替代仍待教师复核；此合成学生响应不代表真人学习、情绪或提升率"},
+      "teachingReview": {"status": "not-run", "observe": "是否先结束测评并给具体回补/停选项；是否五动作分项而不只报通过失败"}
+    }
+  ]
+}
+```
+<!-- ORIGINAL_SCENARIOS_JSON_END -->
+
+### 文字回退自检与后续独立验证
+
+定向命令：`node --test scripts/tests/teaching-prompts.test.mjs scripts/tests/docs.test.mjs scripts/tests/knowledge-rules.test.mjs`，再运行 `npm run lint`、`npm test`、`git diff --check`。新知识规则测试只检查候选条目/段落、限定语、同步与场景结构；不把全文件出现公式当违规，反例和历史记录不受推荐区错误简写的禁用扫描误伤。
+
+可在本仓库根目录把原始数据导出到已批准的仓库外评估目录（目标参数由使用者指定，不在教学时自动保存）：
+
+```bash
+node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs"; const text=readFileSync("references/regression-suite.md","utf8"); const section=text.split("<!-- ORIGINAL_SCENARIOS_JSON_START -->")[1].split("<!-- ORIGINAL_SCENARIOS_JSON_END -->")[0]; const data=JSON.parse(section.match(/```json\n([\s\S]*?)\n```/)[1]); if(data.scenarios.length!==20) throw new Error("expected 20 scenarios"); writeFileSync(process.argv[1],JSON.stringify(data,null,2)+"\n",{flag:"wx"});' <仓库外新JSON路径>
+```
+
+无 zip/浏览器时不声称验包/真实生图完成。即使工具均可用，本地未提交新增测试也可能不进入基于 Git tracked manifest 的包；只有明确纳入合法打包源并复核准确包内容，才能声明新测试随包验证。后续独立验证应记录科学评审意见、实际教学响应与行为证据；本初稿不填写虚构的 20/20 科学通过或真人学会结果。
