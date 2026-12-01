@@ -347,3 +347,71 @@ test('W1 regression section preserves provenance, frozen JSON position and pendi
   }
   assert.equal((w1.match(/^\| W-/gm) || []).length, 30);
 });
+
+// W2 (2026-12-01) second-round audit additions covering previously uncovered
+// areas. Text/structure guards only; science review remains pending-human-review.
+
+test('W2 math adds triangle-solving, conic-intersection, probability and geometric-sum premises', () => {
+  has(paragraph(math, '- “解三角形”'), [/SAS\/ASA\/AAS\/SSA/, /除数非零/, /\(0,π\)/, /SSA 可能两解/, /三个角均为锐角/]);
+  has(paragraph(math, '- “直线与圆锥曲线相交”'), [/先分斜率存在与不存在讨论/, /不保证交点在指定分支\/弧段\/区间上/, /可行性与唯一性是隐含前提/]);
+  has(paragraph(math, '- 圆锥曲线中'), [/二次项系数非零/, /弦端点在曲线上且互异/]);
+  has(paragraph(math, '- “古典概型”'), [/等可能/, /放回与不放回/]);
+  has(paragraph(math, '- “条件概率与积事件”'), [/样本空间缩减/, /未声明独立/]);
+  has(paragraph(math, '- “分布列”'), [/总和为 1/, /第 p 百分位数/, /i=n×p%/]);
+  has(paragraph(math, '- 【二级结论】等比数列前 n 项和'), [/仅在 q≠1 时使用/, /q=1 时 Sₙ=na₁/, /先讨论 q=1/, /起始指标/]);
+});
+
+test('W2 physics adds capacitor circuits, gravitation, quantum counts and charge-transfer premises', () => {
+  has(paragraph(physics, '- 含容电路（直流）'), [/稳定后电容器所在支路无电流/, /始终接电源 → 电压 U 不变/, /充电后断开 → 电荷量 Q 不变/, /两类情形不可混用/]);
+  has(paragraph(physics, '- “万有引力\/天体运动”'), [/球对称分布且 r 为球心距/, /同步卫星.*赤道平面/, /近地圆轨道（r≈R）/, /轨道越高运行速度反而越小/]);
+  has(paragraph(physics, '- “一群\/一个处于 n 能级的氢原子”'), [/C\(n,2\)=n\(n−1\)\/2/, /最多辐射 n−1 个光子/, /先区分“一个”与“一群”/]);
+  has(paragraph(physics, '- “能级跃迁与光电效应”'), [/hν=\|E_m−E_n\|/, /恰好匹配能级差/, /hν≥W₀/, /与光强无关/]);
+  has(paragraph(physics, '- “半衰期”'), [/统计规律/, /单个或少量原子核不可预测/]);
+  has(paragraph(physics, '- 【二级结论】电磁感应中通过回路的电荷量'), [/q=NΔΦ\/R_total/, /回路电阻恒定/, /不能用于求瞬时电流或功率/]);
+  has(paragraph(physics, '- 【二级结论】仅由 r³\/T²=k'), [/只能求中心天体质量/, /求密度还须天体半径 R/, /盘点独立已知量个数/]);
+  assert.match(physics, /选择性必修第一册：动量守恒定律、机械振动与机械波、光学/);
+  assert.match(physics, /第三册：分子动理论、气体固体和液体、热力学定律、原子结构与波粒二象性、原子核/);
+});
+
+test('W2 chemistry adds inert-gas, distribution-fraction, experiment-operation and thermochemistry premises', () => {
+  has(paragraph(chemistry, '- “恒容\/恒压充惰气”'), [/恒容充惰气.*平衡不移动/, /恒压充惰气.*等效于减压/, /都不自动等于平衡移动/, /K 只随温度变/]);
+  has(paragraph(chemistry, '- 分布系数（δ-pH）图像'), [/交点处二者浓度相等/, /pKa/, /判断主导过程/, /同一温度/]);
+  has(paragraph(chemistry, '- “洗涤沉淀\/检验洗净”'), [/加蒸馏水至没过沉淀/, /取最后一次洗涤液/, /只写“用水冲洗”不完整/]);
+  has(paragraph(chemistry, '- “蒸发结晶\/冷却结晶”'), [/溶解度随温度的敏感性/, /蒸发浓缩→冷却结晶→过滤/, /低温\/减压蒸发/]);
+  has(paragraph(chemistry, '- “短周期元素”'), [/第 1~3 周期（H 至 Ar）/, /至少两条独立证据交叉验证/, /ⅡA>ⅢA、ⅤA>ⅥA/]);
+  has(paragraph(chemistry, '- “同位素\/同素异形体\/同分异构体”'), [/含\/不含哪些环系/, /未声明时按惯例只计构造异构/]);
+  has(paragraph(chemistry, '- “能发生银镜反应'), [/只证明含醛基结构单元/, /不属于醛类/, /酸脱羟基醇脱氢/]);
+  has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/完全燃烧生成指定稳定产物/, /生成 1 mol H₂O\(l\)/, /乘系数 ΔH 同倍缩放、反转 ΔH 变号/, /气态分子的近似模型/]);
+});
+
+test('W2 biology adds neural, immune, hormone, population and recovery premises', () => {
+  has(paragraph(biology, '- “质壁分离”'), [/K⁺、NO₃⁻ 经主动运输/, /甘油、尿素等小分子经自由扩散/, /蔗糖等不透膜溶质只分离不自动复原/, /失水死亡时也不能复原/]);
+  has(paragraph(biology, '- 代谢途径图'), [/O₂ 只在第三阶段参与/, /线粒体内膜/, /不等于“O₂ 参与每个阶段”/]);
+  has(paragraph(biology, '- “静息电位与动作电位”'), [/K⁺ 经通道外流（协助扩散）/, /Na⁺ 经通道内流/, /阈电位是触发大量开放的临界膜电位/, /钠钾泵.*主动运输/, /静息电位绝对值增大/]);
+  has(paragraph(biology, '- “兴奋传导与兴奋传递”'), [/离体纤维上可双向/, /突触前膜到后膜/, /偏转两次且方向相反/, /跨膜电位/]);
+  has(paragraph(biology, '- “体液免疫与细胞免疫”'), [/对象不互换/, /记忆细胞本身不分泌抗体/, /溶菌酶可由唾液腺、泪腺等非免疫细胞分泌/]);
+  has(paragraph(biology, '- “分级调节与反馈”'), [/上游激素因负反馈减弱而增多/, /默认负反馈/, /按对同一生理效应的作用方向判断/, /手术创伤/]);
+  has(paragraph(biology, '- “S 形曲线与 K 值”'), [/资源空间有限/, /N=K\/2 处最大/, /J 形增长无此性质/]);
+  has(paragraph(biology, '- “标记重捕法与样方法”'), [/N=M×n\/m/, /估算值偏高/, /随机取样/, /预测数量变化趋势/]);
+  assert.ok(!/⑥|⑦|⑧|⑨/.test(biology), 'biology must keep the shared five-category framework');
+});
+
+test('W2 checklist lines mirror library additions without duplicating full rules', () => {
+  has(paragraph(checklist, '- 解三角形与圆锥曲线：'), [/SSA 可能两解/, /斜率是否存在/, /指定分支\/弧段/]);
+  has(paragraph(checklist, '- 概率统计：'), [/等可能前提/, /条件概率/, /放回\/不放回/]);
+  has(paragraph(checklist, '- 电磁与天体：'), [/接电源 U 不变\/断开后 Q 不变/, /q=NΔΦ\/R/, /最少个数/, /一群\/一个/]);
+  has(paragraph(checklist, '- 平衡与热化学：'), [/恒容充惰气平衡不移/, /等效减压/, /状态一致/]);
+  has(paragraph(checklist, '- 调节与生态：'), [/上下游反向变化/, /浆细胞/, /K\/2/, /重捕数/, /自动复原/]);
+});
+
+test('W2 regression section keeps provenance, rejection records and pending status', () => {
+  const idx = regression.indexOf('## 十二、');
+  assert.notEqual(idx, -1);
+  assert.ok(regression.indexOf('## 十一、') < idx, 'W2 must follow W1');
+  const w2 = regression.slice(idx);
+  has(w2, [
+    /pending-human-review/, /not-run/, /典型题合成/, /非真题原卷/,
+    /W2 否决与暂缓记录/, /n−1/, /五类框架/, /按 G0 处理/, /不构成对规则库的科学背书/,
+  ]);
+  assert.equal((w2.match(/^\| W2-/gm) || []).length, 28);
+});
