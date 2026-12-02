@@ -98,7 +98,7 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 
 ## 发布顺序
 
-1. 同步 `package.json`、`SKILL.md` 与 `references/changelog.md` 的版本。
+1. 同步 `package.json`、`SKILL.md`、`references/changelog.md` 与 `.github/release-notes.md` 的版本；Release notes 顶部的 `release-minor` 标记必须与包版本一致。
 2. 合并 main，确认该精确 SHA 的 push/main CI 成功。
 3. 把新标签创建在该 SHA 并推送；标签或 Release 已存在时停止核查，不 force、不删除重建旧标签、不改写旧附件。
 
@@ -108,6 +108,6 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 
 - [ ] `npm run verify` 通过；无 zip / Chrome 时已记录实际跳过的检查。
 - [ ] 新增或修改行为有对应回归，且没有把结构 PASS 当成语义正确。
-- [ ] `package.json`、`SKILL.md`、`references/changelog.md` 与 Release 版本一致。
+- [ ] `package.json`、`SKILL.md`、`references/changelog.md` 与 Release 版本一致，`.github/release-notes.md` 的 `release-minor` 已更新。
 - [ ] 新增发布文件已纳入白名单，未把 `.tmp-textbook/`、`dist/`、账本或学生数据打包。
 - [ ] 文档中的命令、环境变量与当前源码一致；生成区未被手工改乱。

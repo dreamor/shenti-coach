@@ -61,6 +61,7 @@ const required = [
   'scripts/vendor/mermaid.min.js',
   'examples/demo-spec.json',
   'examples/demo-bigbang.png',
+  '.github/release-notes.md',
   '.github/workflows/ci.yml',
   '.github/workflows/release.yml',
 ];
@@ -185,6 +186,10 @@ if (pkg?.version) {
   const changelog = await read('references/changelog.md');
   const minor = pkg.version.split('.').slice(0, 2).join('.');
   check(changelog.includes(`## ${minor}`), `版本记录包含 ${minor}`, '');
+
+  const releaseNotes = await read('.github/release-notes.md');
+  const releaseMinor = releaseNotes.match(/<!--\s*release-minor:\s*(\d+\.\d+)\s*-->/)?.[1];
+  check(releaseMinor === minor, `Release notes 覆盖 ${minor}`, `${releaseMinor ?? 'missing'} / ${minor}`);
 }
 
 try {

@@ -43,10 +43,13 @@
 ```bash
 shasum -a 256 -c skill.zip.sha256
 unzip skill.zip
+node shenti-coach/scripts/verify_package.mjs shenti-coach --version "$(cat shenti-coach/VERSION)"
 mv shenti-coach ~/.codex/skills/
 ```
 
 `skill.zip` 解压即可使用，已包含 `SKILL.md`、`references/`、`scripts/`、`assets/`、`examples/` 与版本信息；不含 `.git/`、`.github/`、`dist/` 或学生运行账本。
+
+如果 `~/.codex/skills/shenti-coach` 已存在，先把旧目录备份并移出 skills 目录，再执行 `mv`。直接对已存在的同名目录执行 `mv` 会把新版嵌套进旧目录。
 
 ### 从源码安装
 
@@ -58,7 +61,7 @@ git clone https://github.com/dreamor/shenti-coach.git ~/.codex/skills/shenti-coa
 git clone https://github.com/dreamor/shenti-coach.git ~/.claude/skills/shenti-coach
 ```
 
-更新已有安装：`git -C <skills 目录>/shenti-coach pull`。开发时也可直接软链接本仓库。其他兼容客户端把整个仓库放入 skills 目录即可；入口是根目录 `SKILL.md`，`references/` 与 `scripts/` 必须一起保留。
+更新已有安装：Release 安装需备份并移走旧目录后重新解压、校验和安装；源码安装使用 `git -C <skills 目录>/shenti-coach pull --ff-only`。开发时也可直接软链接本仓库。其他兼容客户端把整个仓库放入 skills 目录即可；入口是根目录 `SKILL.md`，`references/` 与 `scripts/` 必须一起保留。
 
 ## 怎么用
 
@@ -131,7 +134,7 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 
 ## 版本记录
 
-当前版本 **2.5.0**。完整版本变更见 [references/changelog.md](references/changelog.md)。
+当前版本 **2.5.1**。完整版本变更见 [references/changelog.md](references/changelog.md)。
 
 ## License
 

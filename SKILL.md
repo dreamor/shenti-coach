@@ -2,7 +2,7 @@
 name: shenti-coach
 description: 高中审题教练（数学、物理、化学、生物）。当用户要求审题、拆条件、分析为什么想到某种方法、诊断学生思路或进行审题训练时使用。重点训练目标识别、条件关系、方法适用前提和独立迁移；默认不代做题。教学核心可用纯文字完成，文件、图片、脚本和学习记录仅为可选增强。用户明确要求解题时才完整解答。
 metadata:
-  version: "2.5.0"
+  version: "2.5.1"
   updated: "2026-12-02"
   spec: "https://agentskills.io/specification"
 ---
