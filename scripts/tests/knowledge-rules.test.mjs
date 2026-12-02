@@ -381,7 +381,7 @@ test('W2 chemistry adds inert-gas, distribution-fraction, experiment-operation a
   has(paragraph(chemistry, '- “短周期元素”'), [/第 1~3 周期（H 至 Ar）/, /至少两条独立证据交叉验证/, /ⅡA>ⅢA、ⅤA>ⅥA/]);
   has(paragraph(chemistry, '- “同位素\/同素异形体\/同分异构体”'), [/含\/不含哪些环系/, /未声明时按惯例只计构造异构/]);
   has(paragraph(chemistry, '- “能发生银镜反应'), [/碱性反应条件下存在可被氧化的醛基/, /能异构化产生醛基的结构/, /果糖为多羟基酮/, /不属于醛类/, /不能断言原分子必含醛基/, /酸脱羟基醇脱氢/]);
-  has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/完全燃烧生成指定稳定产物/, /生成 1 mol H₂O\(l\)/, /乘系数 ΔH 同倍缩放、反转 ΔH 变号/, /气态分子的近似模型/]);
+  has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/完全燃烧生成指定产物/, /教材定义条件只含压强/, /生成 1 mol H₂O\(l\)/, /乘系数 ΔH 同倍缩放、反转 ΔH 变号/, /气态分子的近似模型/]);
 });
 
 test('W2 biology adds neural, immune, hormone, population and recovery premises', () => {
@@ -424,7 +424,7 @@ test('W3 checklist and regression section mirror behavior rules and log the audi
   const idx = regression.indexOf('## 十三、');
   assert.notEqual(idx, -1);
   assert.ok(regression.indexOf('## 十二、') < idx, 'W3 must follow W2');
-  const w3 = regression.slice(idx);
+  const w3 = regression.slice(idx, regression.indexOf('## 十四、'));
   has(w3, [
     /pending-human-review/, /simulated-not-real/, /合成对话既非真人学习证据/,
     /过度合规也算违规/, /执行漂移/, /正面合规判例/, /双代理严格 1:1 轮次交替/, /第四轮候选/,
@@ -489,10 +489,58 @@ test('W4 checklist quick-reference lines mirror the new premises', () => {
 test('W4 regression section logs verdicts, corrections and the human-review queue', () => {
   const idx = regression.indexOf('## 十四、');
   assert.notEqual(idx, -1);
-  const w4 = regression.slice(idx);
+  const w4 = regression.slice(idx, regression.indexOf('## 十五、'));
   has(w4, [
     /pending-human-review/, /压力测试/, /COVERED/, /OVERCLAIM/,
     /人工复核风险清单/, /果糖/, /中和热/, /次级精母细胞/, /百分位数/, /系谱/,
     /遗留/, /不构成对规则库的科学背书/,
   ]);
+});
+
+// W5 (2026-12-01) online source-verification corrections and behavior-hardening
+// additions. Guards wording only; sources logged in regression-suite section 15.
+
+test('W5 verification fixes keep corrected chemistry, math and physics wordings', () => {
+  has(paragraph(chemistry, '- “恒容\/恒压充惰气”'), [/换算到同一边，再与原平衡投料比较比例/, /比例相同.*等效平衡/, /比例不同.*平衡移动、各组分浓度改变/, /只适用于充惰气，不适用于充反应组分/]);
+  has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/101 kPa 下 1 mol 纯物质/, /N→N₂\(g\)/, /25 ℃ 是燃烧热数据常附的温度而非定义成分/]);
+  has(paragraph(chemistry, '- “同位素\/同素异形体\/同分异构体”'), [/判例说法（未独立证实，以题面声明与当地评分细则为准）/]);
+  has(paragraph(biology, '- 【二级结论】同源四倍体'), [/胞质分裂完成前细胞内该基因总拷贝数不变/]);
+  has(paragraph(math, '- “分布列”'), [/教材定义域为 p∈\(0,100\)/, /100% 分位数即最大值/, /不套平均规则、直接取最大值/]);
+  has(paragraph(physics, '- “单摆”'), [/教材正文口径为“摆角很小”/, /数值门槛是近似约定而非教材正文逐字/]);
+});
+
+test('W5 behavior hardening closes assisted-wording and self-audit loopholes', () => {
+  const skillDoc = read('SKILL.md');
+  const modesDoc = read('references/modes-and-input.md');
+  const accept = section(skillDoc, '### 6. 独立审题验收', '## 模式与默认回应');
+  has(accept, [/assisted、提示下等限定语下同样不得记“做了一半\/一半完成”/, /疑问句接词不升格转述为完成动作/]);
+  has(section(skillDoc, '7. **内部核对，外部给教学依据**', '8. **完整分析按需展开**'), [/不向学生输出关于自身合规的自证\/审计式旁白/, /合规核对只在内部完成/]);
+  const sol = section(modesDoc, '## 2. 解题模式（用户明确说“解题”时）', '## 3. 纯文字训练');
+  has(sol, [/机制注解须与所写错误关系在代数与量纲上可互推/, /不重复排除理由已给的内容/]);
+});
+
+test('W5 leftover-sweep additions keep thin-film and conic-parameter premises', () => {
+  has(paragraph(physics, '- “薄膜干涉”'), [/分振幅/, /入射光同侧观察/, /等厚干涉/, /λ\/\(2n\)/, /不能套用双缝公式/, /向劈尖（薄端）弯曲处被测面凹陷/, /d=λ\/\(4n\)/]);
+  has(paragraph(physics, '- 光学干涉装置图（双缝类分波前干涉）'), [/缝间距 d/, /光源到双缝的距离不进入/]);
+  has(paragraph(math, '- 圆锥曲线中'), [/椭圆两分母同正且不等、相等退化为圆/, /双曲线两分母异号/]);
+});
+
+test('W5 wave and pedigree stress additions keep phase, cross-medium and sex-linked premises', () => {
+  has(paragraph(physics, '- 波形图（位移—位置）与振动图（位移—时间）'), [/上游超前、下游滞后/, /先去掉整数个波长/, /初位移与初速度方向/]);
+  has(paragraph(physics, '- “机械波传播”'), [/频率（周期）由波源决定、不变/, /波源到波前=vt/, /不是左右两波前的全宽/]);
+  has(paragraph(physics, '- “单摆”'), [/磁场垂直摆动平面时洛伦兹力恒沿摆线方向/, /周期不变/]);
+  has(paragraph(biology, '- “系谱图与遗传病概率”'), [/患病父亲的女儿必患病/, /非严格证明/, /三种问法分母不同/, /病名在前/]);
+});
+
+test('W5 regression section logs verification verdicts, retest matrix and drift samples', () => {
+  const idx = regression.indexOf('## 十五、');
+  assert.notEqual(idx, -1);
+  assert.ok(regression.indexOf('## 十四、') < idx, 'W5 must follow W4');
+  const w5 = regression.slice(idx);
+  has(w5, [
+    /不构成人工签核/, /CONFIRMED/, /NEEDS-FIX/, /UNCERTAIN/,
+    /FIXED/, /STILL-PRESENT/, /执行漂移样本/, /pending-human-review/, /simulated-not-real/,
+    /换算到同一边比投料比例|换算到同一边/, /薄膜干涉/, /λ\/\(2n\)/,
+  ]);
+  assert.equal((w5.match(/^\| S\d/gm) || []).length, 6);
 });
