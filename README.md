@@ -82,6 +82,7 @@ git clone https://github.com/dreamor/shenti-coach.git ~/.claude/skills/shenti-co
 - **Chrome / Chromium / Edge**：把 HTML 截图成 PNG；可用 `CHROME_PATH` 指定浏览器路径。
 - **无第三方 npm 依赖**：Mermaid 已内置于 `scripts/vendor/mermaid.min.js`，离线可用。
 - **可选 OCR**：`node scripts/ocr.mjs <图片...>`。macOS 优先使用系统 Vision；Windows / Linux 或 Vision 不可用时回退 `tesseract`（中文需 `chi_sim` 语言包）。两个引擎都不可用时脚本非零退出并给出安装提示，不会伪造识别结果。
+- **可选环境变量**：`CHROME_PATH` 指定浏览器路径；`SHENTI_MERMAID_SRC` 覆盖默认 Mermaid 资源地址。详见 [开发与贡献](.github/CONTRIBUTING.md#可选环境变量)。
 
 ## 目录结构
 
@@ -110,12 +111,15 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 
 ## 开发与发布
 
-```bash
-npm run lint      # 仓库严格检查
-npm test          # Node 原生行为回归，解压包也能运行
-npm run package   # 生成 dist/skill.zip + SHA-256
-npm run verify    # lint + test + package
-```
+<!-- AUTO-GENERATED: package.json#scripts -->
+| 命令 | 用途 |
+| --- | --- |
+| `npm run lint` | 仓库严格检查：元数据、JSON/JS 语法、绝对路径、示例规格与结构闸门 |
+| `npm test` | Node 原生回归测试；不依赖 `.git` / `.github`，解压包也能运行 |
+| `npm run demo:render` | 从 `examples/demo-spec.json` 重新生成示例大爆炸 PNG |
+| `npm run package` | 生成全新的 `dist/skill.zip` 与 SHA-256 校验文件 |
+| `npm run verify` | 依次运行 `lint`、`test` 与 `package` |
+<!-- /AUTO-GENERATED -->
 
 打包来源边界、CI / Release 流程与发布顺序见 [开发与贡献](.github/CONTRIBUTING.md)。
 

@@ -2,16 +2,44 @@
 
 本文档面向维护者，记录质量闸门细节、打包边界与发布流程；使用者请先阅读 [README](../README.md)。
 
+## 开发环境
+
+- **Node.js ≥ 22**：运行校验、测试、生图和打包脚本；Node 内置 WebSocket 是截图链路的前提。
+- **zip / unzip**：仅 `npm run package` 需要；仓库本身不依赖第三方 npm 包，无需 `npm install`。
+- **Chrome / Chromium / Edge**：仅生图 / 截图需要；未自动发现时用 `CHROME_PATH` 指定。
+- **OCR（可选）**：macOS 使用系统 Vision；其他平台或 Vision 不可用时使用 `tesseract`，中文需 `chi_sim` 语言包。
+
 ## 本地自检
 
-```bash
-npm run lint      # 仓库严格检查：元数据、JSON、JS、路径、示例、结构闸门
-npm test          # 仅 Node 原生行为回归；解压包也能运行，不依赖 .github / .git
-npm run package   # 全新 dist/skill.zip + SHA-256；需 zip / unzip
-npm run verify    # lint + test + package（完整仓库中运行）
-```
+<!-- AUTO-GENERATED: package.json#scripts -->
+| 命令 | 用途 |
+| --- | --- |
+| `npm run lint` | 仓库严格检查：元数据、JSON/JS 语法、绝对路径、示例规格与结构闸门 |
+| `npm test` | Node 原生行为回归；不依赖 `.git` / `.github`，解压包也能运行 |
+| `npm run demo:render` | 从 `examples/demo-spec.json` 重新生成示例大爆炸 PNG |
+| `npm run package` | 生成全新的 `dist/skill.zip` 与 SHA-256；需 zip / unzip |
+| `npm run verify` | 依次运行 `lint`、`test` 与 `package` |
+<!-- /AUTO-GENERATED -->
 
 无 zip / Chrome 的本地环境只跳过相应工具相关测试，不冒充完成归档或图片验证；CI 提供这些工具并实际跑归档、重打包防残留与生图。版本 / layout / runtime 排除验证只使用 Node，不调用模型。
+
+## 可选环境变量
+
+<!-- AUTO-GENERATED: scripts/build_bigbang.mjs, scripts/screenshot_html.mjs -->
+| 变量 | 必填 | 默认行为 | 用途 |
+| --- | --- | --- | --- |
+| `CHROME_PATH` | 否 | 自动探测常见 Chrome / Chromium / Edge 路径 | 指定截图与批量 Mermaid 检查使用的浏览器可执行文件 |
+| `SHENTI_MERMAID_SRC` | 否 | 使用 `scripts/vendor/mermaid.min.js` | 覆盖 HTML 生图时加载的 Mermaid 资源地址 |
+<!-- /AUTO-GENERATED -->
+
+仓库没有 `.env` 文件；上述变量仅在对应可选脚本运行时读取。
+
+## 测试与代码风格
+
+- 新行为优先在 `scripts/tests/*.test.mjs` 增加回归测试；测试只使用 Node 内置模块，不引入 npm 依赖。
+- 提交前至少运行 `npm run lint && npm test`；涉及打包或发布时运行 `npm run verify`。
+- 源码使用 ESM（`.mjs`）与 Node 内置 API；新增发布文件必须同步维护 `scripts/verify_package.mjs` 的固定源码白名单。
+- 不要把本机绝对路径、学生资料、运行输出或缓存写入源码与文档。
 
 ## 质量闸门细节
 
@@ -75,3 +103,11 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 3. 把新标签创建在该 SHA 并推送；标签或 Release 已存在时停止核查，不 force、不删除重建旧标签、不改写旧附件。
 
 发布 workflow 使用 `github.token`，其发布事件不会自动级联触发徽章 workflow，因此发布 job 在创建 Release 后会显式 dispatch `badges.yml`（`workflow_dispatch` 不受该级联限制）。若自动 dispatch 失败，维护者可手动运行 `gh workflow run badges.yml --ref main` 兜底，无需新增 PAT secret。徽章提交带 `Co-Authored-By: Claude Code <noreply@anthropic.com>` footer，普通 push；保护分支或并发冲突会明确失败，不强推。
+
+## PR 检查清单
+
+- [ ] `npm run verify` 通过；无 zip / Chrome 时已记录实际跳过的检查。
+- [ ] 新增或修改行为有对应回归，且没有把结构 PASS 当成语义正确。
+- [ ] `package.json`、`SKILL.md`、`references/changelog.md` 与 Release 版本一致。
+- [ ] 新增发布文件已纳入白名单，未把 `.tmp-textbook/`、`dist/`、账本或学生数据打包。
+- [ ] 文档中的命令、环境变量与当前源码一致；生成区未被手工改乱。
