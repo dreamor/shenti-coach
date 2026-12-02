@@ -222,7 +222,9 @@ test('B2019 fourth chapter belongs to volume two, without moving volume-one ineq
   assert.match(quick[1], /2019 课标版.*必修第二册 第四章/);
   assert.match(math, /http:\/\/www\.dzkbw\.com\/books\/rjb\/shuxue\/gzbbx2\//);
   assert.match(math, /https:\/\/m\.zxxk\.com\/soft\/51238240\.html/);
-  assert.match(math, /403.*原目录待复核.*不声称已核验官方原页/);
+  assert.match(math, /官方电子教材扫描件逐册核对/);
+  assert.match(math, /slide=印刷页\+7/);
+  assert.doesNotMatch(math, /不声称已核验官方原页/);
 });
 
 test('bundled example passes the structural gate with one implicit answer slot', (t) => {

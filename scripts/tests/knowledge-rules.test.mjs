@@ -369,8 +369,9 @@ test('W2 physics adds capacitor circuits, gravitation, quantum counts and charge
   has(paragraph(physics, '- “半衰期”'), [/统计规律/, /单个或少量原子核不可预测/]);
   has(paragraph(physics, '- 【二级结论】电磁感应中通过回路的电荷量'), [/q=NΔΦ\/R_total/, /单一回路且总电阻恒定/, /由磁场变化、面积变化或导体位移引起均可/, /并联支路.*分流/, /不能用于求瞬时电流或功率/]);
   has(paragraph(physics, '- 【二级结论】仅由 r³\/T²=k'), [/只能求中心天体质量/, /求密度还须天体半径 R/, /盘点独立已知量个数/]);
-  assert.match(physics, /选择性必修第一册：动量守恒定律、机械振动与机械波、光学/);
-  assert.match(physics, /第三册：分子动理论、气体固体和液体、热力学定律、原子结构与波粒二象性、原子核/);
+  assert.match(physics, /选择性必修第一册：动量守恒定律、机械振动、机械波、光/);
+  assert.match(physics, /第三册：分子动理论、气体、固体和液体、热力学定律、原子结构和波粒二象性、原子核/);
+  assert.match(physics, /必修第三册：静电场及其应用、静电场中的能量、电路及其应用、电能 能量守恒定律、电磁感应与电磁波初步/);
 });
 
 test('W2 chemistry adds inert-gas, distribution-fraction, experiment-operation and thermochemistry premises', () => {
@@ -462,7 +463,7 @@ test('W4 biology meiosis-stage, ion-direction, deflection-exception and pedigree
   has(paragraph(biology, '- 【二级结论】同源四倍体'), [/含减Ⅱ后期/, /减Ⅱ后期着丝粒分裂/, /各按 1 份计/, /整条染色体为分离单元/]);
   has(paragraph(biology, '- “静息电位与动作电位”'), [/升高时绝对值减小/, /动作电位峰值主要由膜内外 Na⁺ 浓度差决定/, /峰值减小而静息电位基本不变/]);
   has(paragraph(biology, '- “兴奋传导与兴奋传递”'), [/刺激点与两电极不等距/, /等距时兴奋同时到达、不偏转/, /突触、切断处或传导阻滞/, /只偏转一次/]);
-  has(paragraph(biology, '- “S 形曲线与 K 值”'), [/远低于 K\/2 时尽早防治/, /降低环境容纳量/]);
+  has(paragraph(biology, '- “S 形曲线与 K 值”'), [/远低于 K\/2.*尽早防治/, /降低环境容纳量/]);
   has(paragraph(biology, '- “标记重捕法与样方法”'), [/易被人为重捕→偏低、易被天敌捕食→偏高/, /不改变估算/]);
   has(paragraph(biology, '- “分级调节与反馈”'), [/靶腺已切除时下游激素无法回升/]);
   has(paragraph(biology, '- “系谱图与遗传病概率”'), [/不携带致病基因/, /双亲无病生出患病孩子→隐性/, /2pq\/\(p²\+2pq\)/, /分母不同/]);
@@ -548,9 +549,34 @@ test('W5 regression section logs verification verdicts, retest matrix and drift 
 test('W5c textbook-verification annotations and S5 second-retest log are in place', () => {
   has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/教辅\/旧教材通行归纳/, /大量实验测得，在 25 ℃ 和 101 kPa 下/, /放出 57.3 kJ 的热量/]);
   has(paragraph(chemistry, '- “能发生银镜反应'), [/碱性异构机理为教辅与真题解析通行解释/]);
-  has(paragraph(biology, '- 【二级结论】同源四倍体'), [/成为两条独立染色体（教辅称“子染色体”，教材原文为“成为两条染色体”）/]);
+  has(paragraph(biology, '- 【二级结论】同源四倍体'), [/成为两条独立染色体（教材正文作“成为两条染色体”，必修1 图注亦使用“子染色体”一词）/]);
   const idx = regression.indexOf('### 15.5');
   assert.notEqual(idx, -1);
   const w55 = regression.slice(idx);
   has(w55, [/官方电子教材扫描件/, /ocr\.swift/, /\.tmp-textbook\//, /原件逐字一致（5 条）/, /出处精度加注（3 条/, /收紧条文达成设计目标/]);
+});
+
+test('W6 biology textbook-alignment fixes downgrade workbook-level claims', () => {
+  has(paragraph(biology, '- “哺乳动物成熟红细胞”'), [/教材原文（人教必修1）只明确“无细胞核”/, /2019 新版四册无原文/]);
+  has(paragraph(biology, '- “活细胞”前提'), [/细胞质的流动/, /已删除“健那绿观察线粒体”实验/]);
+  has(paragraph(biology, '- 代谢途径图'), [/光合作用部分教材已改用 NADPH/, /不把 \[H\] 外推到光合题/]);
+  has(paragraph(biology, '- “静息电位与动作电位”'), [/“协助扩散”“钠钾泵”“阈电位”均不见于教材选择性必修1/]);
+  has(paragraph(biology, '- “体液免疫与细胞免疫”'), [/细胞外液中的病原体/, /“毒素”一词不见于教材选必1/]);
+  has(paragraph(biology, '- “分级调节与反馈”'), [/相抗衡/, /“拮抗”已不见于新版四册/, /负反馈的正式定义见选择性必修2/]);
+  has(paragraph(biology, '- “S 形曲线与 K 值”'), [/教材用语为“S”形增长/, /属经验结论/, /属教辅推导/]);
+  has(paragraph(biology, '- “兴奋传导与兴奋传递”'), [/“离体纤维上可双向”教材无原文/, /教材原词为“单方向”/]);
+  assert.match(biology, /人与环境/);
+  const protocol = section(libs, '## 共用检索协议', '## 数学');
+  has(protocol, [/教材原文级、教材例题\/习题级、教辅\/拓展层级/, /回归集第十六节/, /默认不得当作教材原文向学生引用/]);
+});
+
+test('W6 regression section logs the four-subject textbook verification ledger', () => {
+  const idx = regression.indexOf('## 十六、');
+  assert.notEqual(idx, -1);
+  const w6 = regression.slice(idx);
+  has(w6, [
+    /官方电子教材扫描件|智慧教育平台/, /整册级/, /拮抗/, /阈电位/, /K\/2/,
+    /教辅\/拓展层级台账/, /pending-human-review/, /不等于教材为该教辅级结论背书/, /未核清单|未核与未找到/,
+  ]);
+  assert.equal((w6.match(/^\| (?:数学|物理|化学|生物) /gm) || []).length, 4);
 });
