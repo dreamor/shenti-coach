@@ -325,12 +325,21 @@ test('W1 chemistry conversion and precipitation-titration rules keep equilibrium
   has(paragraph(chemistry, '- 滴定曲线'), [/pM-pR 型/, /负对数含义/, /按化学计量比核对直线斜率/, /Ksp 越大曲线越靠近原点/, /指示剂浓度上限/, /不是任意取值/]);
 });
 
-test('W1 biology additions keep tetraploid, replication-count, photorespiration and mating-word premises', () => {
+test('W1 biology additions keep tetraploid, replication-count and photorespiration premises', () => {
   has(paragraph(biology, '- 【二级结论】同源四倍体'), [/两两联会/, /AA:Aa:aa=1:4:1/, /整条染色体为分离单元/, /配子存活无偏/, /多价体联合或互换须另算/, /次级精（卵）母细胞/, /减Ⅱ后期着丝粒分裂/, /计数前先认减Ⅱ内的细分时刻/]);
   has(paragraph(biology, '- 【二级结论】从一份双链 DNA'), [/第 n 次复制需要某碱基数.*2\^\(n−1\) 份/, /n 次复制共需.*2\^n−1 份/, /两者不可混/, /碱基.*碱基对.*口径/, /注明题面表述瑕疵/]);
   has(paragraph(biology, '- “光照下吸收 CO₂\/黑暗中释放 CO₂”'), [/把光呼吸与细胞呼吸、外界环境分别列入清单/, /不漏答也不重复扣除/]);
-  has(paragraph(biology, '- “自交”≠“自由交配”'), [/自花传粉和异花授粉几率相同/, /自然状态下随机授粉/, /群体内雌雄个体随机交配/, /不按逐基因型自交加权/]);
   has(paragraph(checklist, '- 世代与比例：'), [/多倍体先核对联会模型/, /第 n 次新增.*n 次累计/, /碱基\/碱基对/]);
+});
+
+test('mixed pollination is weighted by mating mode, not treated as panmixia', () => {
+  const rule = paragraph(biology, '- “自交”≠“自由交配”');
+  const quick = paragraph(checklist, '- 世代与比例：');
+  for (const text of [rule, quick]) {
+    has(text, [/自花传粉和异花授粉几率相同/, /不等于自由交配/, /自交与异交[^。；]*加权/, /异交对象和雌雄配子组成/]);
+    assert.doesNotMatch(text, /自花传粉和异花授粉几率相同”[^。；]*(?:按自由交配处理|视为自由交配)/);
+  }
+  has(rule, [/题面明确采用随机交配模型/, /两种基因型各半的大群体/, /自交支路为 1:0:1/, /随机异交支路近似 1:2:1/, /各占一半时合计近似 3:2:3/]);
 });
 
 test('W1 regression section preserves provenance, frozen JSON position and pending-review boundaries', () => {
@@ -483,8 +492,17 @@ test('W4 checklist quick-reference lines mirror the new premises', () => {
   assert.match(checklist, /波形图认横轴是位置、振动图只对应一个质点/);
   assert.match(checklist, /先列题面附带前提再判遗传方式/);
   assert.match(checklist, /百分位数先认原始数据还是分组数据/);
-  assert.match(checklist, /恒压充反应物属等效平衡/);
   assert.match(checklist, /中和热定义不限强酸强碱/);
+});
+
+test('constant-pressure reactive feeds require a stoichiometric feed check, not automatic equivalence', () => {
+  const rule = paragraph(chemistry, '- “恒容/恒压充惰气”');
+  const quick = paragraph(checklist, '- 平衡与热化学：');
+  for (const text of [rule, quick]) {
+    has(text, [/恒容充惰气[^；。]*平衡不移/, /恒压充惰气[^；。]*等效(?:于)?减压/, /恒温恒压/, /无惰性组分/, /换算到同一边/, /比例相同[^。；]*才是等效平衡/, /比例不同[^。；]*反应商与 K[^。；]*重算/]);
+    assert.doesNotMatch(text, /恒压充反应物属等效平衡/);
+  }
+  has(rule, [/投料本为计量比时充入纯产物/, /只补 N₂ 会改变/, /不能仅由比例不同断定一定发生净反应/]);
 });
 
 test('W4 regression section logs verdicts, corrections and the human-review queue', () => {
@@ -502,7 +520,7 @@ test('W4 regression section logs verdicts, corrections and the human-review queu
 // additions. Guards wording only; sources logged in regression-suite section 15.
 
 test('W5 verification fixes keep corrected chemistry, math and physics wordings', () => {
-  has(paragraph(chemistry, '- “恒容\/恒压充惰气”'), [/换算到同一边，再与原平衡投料比较比例/, /比例相同.*等效平衡/, /比例不同.*平衡移动、各组分浓度改变/, /只适用于充惰气，不适用于充反应组分/]);
+  has(paragraph(chemistry, '- “恒容\/恒压充惰气”'), [/只适用于充惰气，不适用于充反应组分/]);
   has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/101 kPa 下 1 mol 纯物质/, /N→N₂\(g\)/, /25 ℃ 是燃烧热数据常附的温度而非定义成分/]);
   has(paragraph(chemistry, '- “同位素\/同素异形体\/同分异构体”'), [/判例说法（未独立证实，以题面声明与当地评分细则为准）/]);
   has(paragraph(biology, '- 【二级结论】同源四倍体'), [/胞质分裂完成前细胞内该基因总拷贝数不变/]);
