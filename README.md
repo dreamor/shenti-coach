@@ -127,7 +127,7 @@ npm run verify    # lint + test + package
 
 ## 版本记录
 
-当前版本 **2.4.0**。完整版本变更见 [references/changelog.md](references/changelog.md)。
+当前版本 **2.5.0**。完整版本变更见 [references/changelog.md](references/changelog.md)。
 
 ## License
 
