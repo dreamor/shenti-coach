@@ -303,3 +303,16 @@ test('W3 solution-mode exclusion reasons cite the real wrong step and stay self-
   assert.match(sol, /检验陈述须自洽，试错痕迹在内部验算阶段清除/);
   assert.match(skill, /示例、小例与检验陈述同样先在内部核对设定与结论自洽/);
 });
+
+test('W5b verdict-request checklist rounds carry assisted labels and neutral phrasing', () => {
+  const modeSection = between(skill, '## 模式与默认回应', '## 可选工具与兼容边界');
+  assert.match(modeSection, /清单轮属于 assisted 级帮助，如实标注、不记独立识别/);
+  assert.match(modeSection, /核对项同样用中性措辞/);
+  assert.match(modeSection, /不预设单边答案/);
+  const rule7 = between(skill, '7. **内部核对，外部给教学依据**', '8. **完整分析按需展开**');
+  assert.match(rule7, /本清单没有代填结果、没有合并成结论/);
+  assert.match(rule7, /支架级别标注（assisted）属学习记录，不在此列/);
+  const choice = between(modes, '## 1. 模式选择', '## 2. 解题模式');
+  assert.match(choice, /清单轮属 assisted 帮助，如实标注、不记独立识别/);
+  assert.match(choice, /不预设单边答案/);
+});

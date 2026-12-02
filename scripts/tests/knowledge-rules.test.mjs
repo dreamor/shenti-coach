@@ -544,3 +544,13 @@ test('W5 regression section logs verification verdicts, retest matrix and drift 
   ]);
   assert.equal((w5.match(/^\| S\d/gm) || []).length, 6);
 });
+
+test('W5c textbook-verification annotations and S5 second-retest log are in place', () => {
+  has(paragraph(chemistry, '- “燃烧热\/中和热”'), [/教辅\/旧教材通行归纳/, /大量实验测得，在 25 ℃ 和 101 kPa 下/, /放出 57.3 kJ 的热量/]);
+  has(paragraph(chemistry, '- “能发生银镜反应'), [/碱性异构机理为教辅与真题解析通行解释/]);
+  has(paragraph(biology, '- 【二级结论】同源四倍体'), [/成为两条独立染色体（教辅称“子染色体”，教材原文为“成为两条染色体”）/]);
+  const idx = regression.indexOf('### 15.5');
+  assert.notEqual(idx, -1);
+  const w55 = regression.slice(idx);
+  has(w55, [/官方电子教材扫描件/, /ocr\.swift/, /\.tmp-textbook\//, /原件逐字一致（5 条）/, /出处精度加注（3 条/, /收紧条文达成设计目标/]);
+});
