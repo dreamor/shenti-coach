@@ -557,11 +557,11 @@ test('W5c textbook-verification annotations and S5 second-retest log are in plac
 });
 
 test('W6 biology textbook-alignment fixes downgrade workbook-level claims', () => {
-  has(paragraph(biology, '- “哺乳动物成熟红细胞”'), [/教材原文（人教必修1）只明确“无细胞核”/, /2019 新版四册无原文/]);
+  has(paragraph(biology, '- “哺乳动物成熟红细胞”'), [/教材原文（人教必修1）以排除句式明确无细胞核/, /2019 新版四册无该原文/]);
   has(paragraph(biology, '- “活细胞”前提'), [/细胞质的流动/, /已删除“健那绿观察线粒体”实验/]);
   has(paragraph(biology, '- 代谢途径图'), [/光合作用部分教材已改用 NADPH/, /不把 \[H\] 外推到光合题/]);
   has(paragraph(biology, '- “静息电位与动作电位”'), [/“协助扩散”“钠钾泵”“阈电位”均不见于教材选择性必修1/]);
-  has(paragraph(biology, '- “体液免疫与细胞免疫”'), [/细胞外液中的病原体/, /“毒素”一词不见于教材选必1/]);
+  has(paragraph(biology, '- “体液免疫与细胞免疫”'), [/细胞外液中的病原体/, /“毒素”不见于选必1 正文、仅见于职业栏目与习题/]);
   has(paragraph(biology, '- “分级调节与反馈”'), [/相抗衡/, /“拮抗”已不见于新版四册/, /负反馈的正式定义见选择性必修2/]);
   has(paragraph(biology, '- “S 形曲线与 K 值”'), [/教材用语为“S”形增长/, /属经验结论/, /属教辅推导/]);
   has(paragraph(biology, '- “兴奋传导与兴奋传递”'), [/“离体纤维上可双向”教材无原文/, /教材原词为“单方向”/]);
@@ -579,4 +579,20 @@ test('W6 regression section logs the four-subject textbook verification ledger',
     /教辅\/拓展层级台账/, /pending-human-review/, /不等于教材为该教辅级结论背书/, /未核清单|未核与未找到/,
   ]);
   assert.equal((w6.match(/^\| (?:数学|物理|化学|生物) /gm) || []).length, 4);
+});
+
+test('W7 PDF text-layer reverification annotations and ledger are in place', () => {
+  has(paragraph(physics, '- “有效数字/刻度尺读数”'), [/学生实验附录/, /误差和有效数字/]);
+  has(paragraph(physics, '- “摩擦力随支持力变化”'), [/教材写法为静摩擦力最大值 F_max/, /无 μ_s 记号/, /通用学术记号/]);
+  has(paragraph(physics, '- “万有引力\/天体运动”'), [/教材区分“地球同步卫星”与“静止卫星”/]);
+  has(paragraph(chemistry, '- “Al\/Al₂O₃\/Al(OH)₃ 与 NaOH 反应的产物”'), [/正文主用 NaAlO₂（偏铝酸钠）/, /“四羟基合铝酸”中文名教材全册未出现/, /不断言 NaAlO₂ 已被新教材废止/]);
+  has(paragraph(biology, '- “S 形曲线与 K 值”'), [/捕捞量在 K\/2 左右/, /捕捞量 vs 捕捞后剩余量/]);
+  const idx = regression.indexOf('### 16.5');
+  assert.notEqual(idx, -1);
+  const w7 = regression.slice(idx);
+  has(w7, [
+    /PDF 文字层/, /零 OCR 噪声/, /三册为纯图像扫描/, /sp³ 上标甩行/,
+    /捕捞量在 K\/2 左右/, /偏铝酸钠/, /恒成立/, /q=It/, /有效数字悬案了结/, /F_max/,
+    /微生物的培养技术及应用/, /干净文字层全册级/,
+  ]);
 });
