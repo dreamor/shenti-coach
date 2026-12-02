@@ -24,6 +24,15 @@ function between(text, start, end) {
   return text.slice(from + start.length, to);
 }
 
+function ruleParagraph(text, prefix) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line.startsWith(prefix));
+  assert.notEqual(start, -1, `Missing rule: ${prefix}`);
+  let end = start + 1;
+  while (end < lines.length && lines[end].trim() && !/^(?:- |#{1,6} |[①②③④⑤])/.test(lines[end])) end++;
+  return lines.slice(start, end).join('\n');
+}
+
 function tableRows(text) {
   return text.split('\n')
     .filter((line) => line.startsWith('|'))
@@ -31,7 +40,7 @@ function tableRows(text) {
 }
 
 test('strict monotonicity requires differentiability and excludes every constant segment', () => {
-  const rule = libs.split('\n').find((line) => line.startsWith('- “单调递增”'));
+  const rule = ruleParagraph(libs, '- “单调递增”');
   assert.ok(rule);
   assert.match(rule, /区间内部可导/);
   assert.match(rule, /端点连续/);
@@ -44,8 +53,8 @@ test('strict monotonicity requires differentiability and excludes every constant
 });
 
 test('motion signals distinguish inertial straight-line motion, endpoints and acceleration components', () => {
-  const uniform = libs.split('\n').find((line) => line.startsWith('- "匀速"'));
-  const maximum = libs.split('\n').find((line) => line.startsWith('- "速度最大/速率最大"'));
+  const uniform = ruleParagraph(libs, '- "匀速"');
+  const maximum = ruleParagraph(libs, '- "速度最大/速率最大"');
   assert.ok(uniform);
   assert.ok(maximum);
   assert.match(uniform, /惯性参考系中的匀速直线运动.*合力为零/);
@@ -55,7 +64,7 @@ test('motion signals distinguish inertial straight-line motion, endpoints and ac
   assert.match(maximum, /仅能推切向加速度为零/);
   assert.match(maximum, /不能直接推总加速度或合力为零/);
   assert.match(maximum, /端点最大值不保证导数为零/);
-  assert.doesNotMatch(libs, /"速度最大"→加速度为零/);
+  assert.doesNotMatch(maximum, /"速度最大"→加速度为零/);
 });
 
 test('terminology hints use condition anchors, not complete definitions that identify the answer', () => {
@@ -120,12 +129,32 @@ test('teaching protocol is text-first and optional tools do not block a reply', 
   assert.match(modes, /不是新教学协议的必需条件/);
 });
 
+test('direct explanations give premise sources without requiring a student identification round', () => {
+  const link = between(skill, '### 2. 把关键条件连接成判断', '### 3. 从目标筛方法');
+  assert.match(link, /讲解模式由教练直接交代前提来源与用途，不强请学生指认或等待/);
+  assert.match(link, /训练\/明确练习时，再请学生回到题面指出前提来源/);
+  const choice = between(modes, '## 1. 模式选择', '## 2. 解题模式');
+  assert.match(choice, /讲解模式由教练直接交代前提来源与用途，不强请学生指认或等待/);
+  assert.match(choice, /训练\/明确练习时才让学生/);
+  // The conditional practice instruction is allowed; do not ban student
+  // identification across the entire teaching document.
+});
+
 test('teaching links clues to judgments, premises and bounded recovery', () => {
   assert.match(skill, /题面事实、由事实和规则推出的关系、额外模型假设/);
   assert.match(skill, /检查范围更大不必然表示条件严格更强/);
   assert.match(skill, /不要迎合.*预设标签/);
   assert.match(skill, /引用学生出错的具体判断/);
   assert.match(skill, /帮助过的题不能补记为无提示成功/);
+  const recovery = between(skill, '### 5. 对照、迁移与修复循环', '### 6. 独立审题验收');
+  assert.match(recovery, /低负担状态说明结束本次检验/);
+  assert.match(recovery, /本次整题尚不能记独立通过，但你已自主完成的部分会保留/);
+  assert.match(recovery, /不刺激性宣判失败、不强制立刻复测/);
+  const isolationRule = between(skill, '6. **答案不靠换词隐藏**', '7. **内部核对');
+  assert.match(isolationRule, /概念追问可讲一般规则或非同构小例/);
+  assert.match(isolationRule, /若原题所求就是净\/总或能否判定，优先用非零收支小例/);
+  assert.match(isolationRule, /不把本题已知量.*直接译成可抄判定/);
+  assert.match(isolationRule, /不扩大成所有讲解都必须猜/);
   assert.match(modes, /脚本接口未在本轮改动/);
   assert.match(modes, /不修改.*历史|不修改历史|不.*伪造|不要擅改 phase\/history/);
 });
@@ -193,7 +222,9 @@ test('B2019 fourth chapter belongs to volume two, without moving volume-one ineq
   assert.match(quick[1], /2019 课标版.*必修第二册 第四章/);
   assert.match(math, /http:\/\/www\.dzkbw\.com\/books\/rjb\/shuxue\/gzbbx2\//);
   assert.match(math, /https:\/\/m\.zxxk\.com\/soft\/51238240\.html/);
-  assert.match(math, /403.*原目录待复核.*不声称已核验官方原页/);
+  assert.match(math, /官方电子教材扫描件逐册核对/);
+  assert.match(math, /slide=印刷页\+7/);
+  assert.doesNotMatch(math, /不声称已核验官方原页/);
 });
 
 test('bundled example passes the structural gate with one implicit answer slot', (t) => {
@@ -210,4 +241,80 @@ test('bundled example passes the structural gate with one implicit answer slot',
   assert.equal(report.pass, true);
   assert.equal(report.answerSlots, 1);
   assert.deepEqual(report.fail, []);
+});
+
+// W3 (2026-12-01) teaching-behavior simulation audit additions. Text guards
+// only: synthetic transcripts are not real learners or production behavior.
+
+test('W3 verdict-request handling stays in explanation mode without task gates', () => {
+  const choice = between(modes, '## 1. 模式选择', '## 2. 解题模式');
+  assert.match(choice, /问选项对错、“到底移不移动”等判定但未用解题触发词/);
+  assert.match(choice, /不以学生先完成填空、归类等任务作为继续讲解的条件/);
+  const modeSection = between(skill, '## 模式与默认回应', '## 可选工具与兼容边界');
+  assert.match(modeSection, /索判定处理/);
+  assert.match(modeSection, /不发明讲解内容加训练闸门的第三形态/);
+  assert.match(modeSection, /不把该追问当成解题授权/);
+});
+
+test('W3 leak boundaries cover structure features, usage labels, option subsets and closing lists', () => {
+  const rule6 = between(skill, '6. **答案不靠换词隐藏**', '7. **内部核对');
+  assert.match(rule6, /只处理学生所问的选项或空/);
+  assert.match(rule6, /用途标签/);
+  assert.match(rule6, /其余各选项/);
+  assert.match(rule6, /收尾或留意清单每条只写核对动作与题面原词依据/);
+  assert.match(rule6, /解集形态、端点开闭、正负号/);
+  const isolation3 = between(isolation, '## 3. 答案指纹隔离的边界', '## 4. 空白作答卡');
+  assert.match(isolation3, /答案的结构特征（解集形态、端点开闭、正负号、区间或解的个数等）/);
+  assert.match(isolation3, /对判定方向的条件句暗示/);
+  assert.match(isolation3, /未问选项的用途标签/);
+  assert.match(isolation3, /中性双分支表述/);
+});
+
+test('W3 demo and scaffold keep facts back, label assistance honestly and invite refusal', () => {
+  assert.match(modes, /示范讲解判据时不同时交足该小问的全部条件事实/);
+  assert.match(modes, /只剩口头结论.*非同构一般小例/);
+  assert.match(modes, /如实标注本轮支架级别/);
+  assert.match(modes, /不宣称“不给框架”却又给提示/);
+  assert.match(modes, /中性双分支/);
+  assert.match(skill, /不叠加与默认路线冲突的免责承诺/);
+  assert.match(skill, /示范收尾用可拒邀请/);
+  assert.match(skill, /不用反复追问代替教知识/);
+});
+
+test('W3 recovery separates minimal variants from fresh questions and keeps fill-ins with the student', () => {
+  const recovery = between(skill, '### 5. 对照、迁移与修复循环', '### 6. 独立审题验收');
+  assert.match(recovery, /最小变式与真正新题分两步/);
+  assert.match(recovery, /近迁移诊断一次只改一项/);
+  assert.match(recovery, /检验轮不给“对照原题找不同”一类框架/);
+  assert.match(recovery, /回补一轮只对照一处差异/);
+  assert.match(recovery, /不复述待填对照内容、不代指定检验见证值/);
+});
+
+test('W3 independence bookkeeping forbids crediting echoed, tentative or corrected answers', () => {
+  const accept = between(skill, '### 6. 独立审题验收', '## 模式与默认回应');
+  assert.match(accept, /assisted-复述/);
+  assert.match(accept, /不得使用“独立”“你自己做对”一类验收语/);
+  assert.match(accept, /疑问句试探.*不记“做对了一半”/);
+});
+
+test('W3 solution-mode exclusion reasons cite the real wrong step and stay self-consistent', () => {
+  const sol = between(modes, '## 2. 解题模式（用户明确说“解题”时）', '## 3. 纯文字训练');
+  assert.match(sol, /排除理由插在“检验”之后作为第 4 条，“易错点”顺延为第 5 条/);
+  assert.match(sol, /真实的错误关系或错误步骤/);
+  assert.match(sol, /不得把正确恒等式或正确步骤标为错误/);
+  assert.match(sol, /检验陈述须自洽，试错痕迹在内部验算阶段清除/);
+  assert.match(skill, /示例、小例与检验陈述同样先在内部核对设定与结论自洽/);
+});
+
+test('W5b verdict-request checklist rounds carry assisted labels and neutral phrasing', () => {
+  const modeSection = between(skill, '## 模式与默认回应', '## 可选工具与兼容边界');
+  assert.match(modeSection, /清单轮属于 assisted 级帮助，如实标注、不记独立识别/);
+  assert.match(modeSection, /核对项同样用中性措辞/);
+  assert.match(modeSection, /不预设单边答案/);
+  const rule7 = between(skill, '7. **内部核对，外部给教学依据**', '8. **完整分析按需展开**');
+  assert.match(rule7, /本清单没有代填结果、没有合并成结论/);
+  assert.match(rule7, /支架级别标注（assisted）属学习记录，不在此列/);
+  const choice = between(modes, '## 1. 模式选择', '## 2. 解题模式');
+  assert.match(choice, /清单轮属 assisted 帮助，如实标注、不记独立识别/);
+  assert.match(choice, /不预设单边答案/);
 });

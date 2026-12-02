@@ -4,7 +4,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { repoRoot } from './helpers.mjs';
 
-// Text-structure regression only: these checks are not learning-effect metrics.
+// Text-structure regression only: these checks do not establish scientific
+// correctness, actual teaching behavior, or learning effects.
 // All inputs ship in the skill package; no checkout-only .github dependency.
 const sources = ['SKILL.md', 'references/reading-checklist.md', 'references/modes-and-input.md'];
 const docs = new Map(sources.map((file) => [file, readFileSync(path.join(repoRoot, file), 'utf8')]));
@@ -74,7 +75,7 @@ test('r2 safeguards retain assumptions, equivalence checks and honest transfer r
     /(?:检验|核实).*等价|等价.*(?:须检验|先核实)/,
     /不造 H|不假造 H/,
     /所有必用条件/,
-    /迁移失败.*先结束|迁移失败时结束/,
+    /迁移失败.*先用一句低负担状态说明结束本次检验/,
     /回补.*(?:换|新题).*复测/,
     /帮助过的题.*不能.*(?:独立成功|无提示成功)|使用过任何支架.*不能回填独立通过/,
   ]);
@@ -89,6 +90,61 @@ test('four subject scaffolds are general examples rather than original-question 
   assert.match(checklist, /化学——加料顺序/);
   assert.match(checklist, /生物——净\/总量与假设/);
   assert.match(checklist, /不一开始提供全部原题约束/);
+});
+
+test('teacher retrieval chain is not a novice five-column assignment', () => {
+  eachDoc([
+    /题面信号 → 要检查什么 → 适用前提 → 可推\/不能推 → 对所求的用途/,
+    /信号只触发候选检查/,
+    /不是新手首轮五栏作业/,
+    /对象、状态、范围、参数及退化情况、当前阶段和所求量/,
+    /必要、充分、等价与模型近似/,
+    /回到题面指出前提来源/,
+  ]);
+});
+
+test('direct explanation and student premise identification are explicitly mode-specific', () => {
+  eachDoc([
+    /讲解模式由教练直接交代前提来源与用途，不强请学生指认或等待/,
+    /训练\/明确练习时.*学生回到题面指出前提来源/,
+  ]);
+  // Text wording only: this does not assert a model actually followed the mode.
+});
+
+test('user pace and frustration bound the practice loop', () => {
+  eachDoc([
+    /用户选择的讲解、示范或练习节奏优先/,
+    /示范.*不等于授权完整解答|示范请求本身不授权完整解答/,
+    /连续卡住或(?:出现)?挫败.*缩小任务/,
+    /暂停或停止选项/,
+    /不无限(?:测评|追问)/,
+    /用户要求停就停/,
+  ]);
+});
+
+test('five reading actions receive separate evidence without inferring unseen mastery', () => {
+  eachDoc([
+    /五个动作.*分项.*证据/,
+    /独立完成 \/ assisted 后完成 \/ 待练 \/ 尚未观察/,
+    /局部已会不等于整题掌握/,
+    /看懂或复述不是独立证据/,
+    /没有观察不猜会或不会/,
+    /提示.*后续动作.*(?:不标独立|不能标独立)/,
+  ]);
+});
+
+test('recovery states the whole-question status gently and net-concept examples do not decide the original question', () => {
+  eachDoc([
+    /本次整题尚不能记独立通过，但你已自主完成的部分会保留/,
+    /不刺激性宣判失败、不强制立刻复测/,
+    /用户(?:选择回补或暂停|愿意继续)|按用户选择回补或暂停/,
+    /概念追问可讲一般规则或非同构小例/,
+    /若原题所求就是净\/总或能否判定，优先用非零收支小例/,
+    /不把本题已知量.*直接译成可抄判定/,
+    /只说明要核相容性的量/,
+    /不扩大成所有讲解都必须猜/,
+  ]);
+  // Wording safeguards only; this is not a verdict on B3 or an actual response.
 });
 
 test('new teaching stages do not invent legacy state events or platform requirements', () => {
