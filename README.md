@@ -87,7 +87,7 @@ git clone https://github.com/dreamor/shenti-coach.git ~/.claude/skills/shenti-co
 - **Chrome / Chromium / Edge**：把 HTML 截图成 PNG；可用 `CHROME_PATH` 指定浏览器路径。
 - **无第三方 npm 依赖**：Mermaid 已内置于 `scripts/vendor/mermaid.min.js`，离线可用。
 - **可选 OCR**：`node scripts/ocr.mjs <图片...>`。macOS 优先使用系统 Vision；Windows / Linux 或 Vision 不可用时回退 `tesseract`（中文需 `chi_sim` 语言包）。两个引擎都不可用时脚本非零退出并给出安装提示，不会伪造识别结果。
-- **可选环境变量**：`CHROME_PATH` 指定浏览器路径；`SHENTI_MERMAID_SRC` 覆盖默认 Mermaid 资源地址。详见 [开发与贡献](.github/CONTRIBUTING.md#可选环境变量)。
+- **可选环境变量**：`CHROME_PATH` 指定浏览器路径；`SHENTI_MERMAID_SRC` 覆盖默认 Mermaid 资源地址。详见 [开发与贡献](https://github.com/dreamor/shenti-coach/blob/main/.github/CONTRIBUTING.md#可选环境变量)。
 
 ## 目录结构
 
@@ -112,7 +112,7 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
   --width 1600 --scale 2 --forbid "答案指纹"
 ```
 
-严格模式会额外拦截答案泄露，必须同时提供至少一个非空 `--answer` 指纹；计数参数必须是非负安全整数。结构 PASS ≠ 语义 PASS，条件解释仍需人工复核。训练模式、解题模式豁免与渲染退出码见 [开发与贡献](.github/CONTRIBUTING.md)。
+严格模式会额外拦截答案泄露，必须同时提供至少一个非空 `--answer` 指纹；计数参数必须是非负安全整数。结构 PASS ≠ 语义 PASS，条件解释仍需人工复核。训练模式、解题模式豁免与渲染退出码见 [开发与贡献](https://github.com/dreamor/shenti-coach/blob/main/.github/CONTRIBUTING.md)。
 
 ## 开发与发布
 
@@ -126,7 +126,7 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 | `npm run verify` | 依次运行 `lint`、`test` 与 `package` |
 <!-- /AUTO-GENERATED -->
 
-打包来源边界、CI / Release 流程与发布顺序见 [开发与贡献](.github/CONTRIBUTING.md)。
+打包来源边界、CI / Release 流程与发布顺序见 [开发与贡献](https://github.com/dreamor/shenti-coach/blob/main/.github/CONTRIBUTING.md)。
 
 ## 适用范围与声明
 

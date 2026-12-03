@@ -25,7 +25,7 @@
 
 ## 可选环境变量
 
-<!-- AUTO-GENERATED: scripts/build_bigbang.mjs, scripts/screenshot_html.mjs -->
+<!-- AUTO-GENERATED: scripts/build_bigbang.mjs, scripts/render_bigbang.mjs, scripts/screenshot_html.mjs, scripts/check_mermaid_batch.mjs -->
 | 变量 | 必填 | 默认行为 | 用途 |
 | --- | --- | --- | --- |
 | `CHROME_PATH` | 否 | 自动探测常见 Chrome / Chromium / Edge 路径 | 指定截图与批量 Mermaid 检查使用的浏览器可执行文件 |
@@ -93,7 +93,7 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 
 ## CI 与 Release
 
-- **CI**（`.github/workflows/ci.yml`）：push/main 与 PR 运行 `npm run lint && npm test`，实际渲染示例 PNG，再构建、校验 SHA-256 / layout / 三处版本，并从无 `.github/.git` 的解压包运行 `npm test`；中间产物仅写入 `dist/`。
+- **CI**（`.github/workflows/ci.yml`）：push/main 与 PR 运行 `npm run lint && npm test`，实际渲染示例 PNG，再构建、校验 SHA-256 / layout / 三处版本，并从无 `.github/.git` 的解压包运行 `npm run lint && npm test`；中间产物仅写入 `dist/`。
 - **Release**（`.github/workflows/release.yml`）：只接受版本匹配的 `v*` 标签，标签指向的来源 SHA 必须已在 `ci.yml` 的 **push/main** 运行中成功，PR、tag 或 reusable CI 不能替代。发布 job 独立重建自己的 ZIP，重新校验 SHA-256、解压版本 / layout 并运行包内 `npm test`，只创建 Release，绝不覆盖同 tag 的已有 Release 或附件；API 鉴权 / 网络失败直接终止。
 
 ## 发布顺序
