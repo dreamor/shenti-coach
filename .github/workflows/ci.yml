@@ -48,13 +48,13 @@ jobs:
           test -s dist/demo-bigbang.png
           file dist/demo-bigbang.png
 
-      - name: Package skill and verify distributed tests
+      - name: Package skill and verify unpacked lint and tests
         run: |
           npm run package
           (cd dist && sha256sum -c skill.zip.sha256)
           unzip -q dist/skill.zip -d dist/package-check
           node scripts/verify_package.mjs dist/package-check/shenti-coach
-          (cd dist/package-check/shenti-coach && npm test)
+          (cd dist/package-check/shenti-coach && npm run lint && npm test)
 
       - name: Upload demo image
         uses: actions/upload-artifact@v7

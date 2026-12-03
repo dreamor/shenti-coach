@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  copyFileSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+  copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -39,6 +39,43 @@ function run(command, args, cwd) {
 const available = (command) => spawnSync(command, [command === 'git' ? '--version' : '-v'], { encoding: 'utf8' }).status === 0;
 const archiveTools = available('zip') && available('unzip');
 
+function lintFixture(t) {
+  const root = path.join(createTempDir(t), 'shenti-coach');
+  for (const file of releaseManifest(repoRoot)) {
+    const destination = path.join(root, file);
+    mkdirSync(path.dirname(destination), { recursive: true });
+    copyFileSync(path.join(repoRoot, file), destination);
+  }
+  const { version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  put(root, 'VERSION', `${version}\n`);
+  put(root, 'assets/badges/release.svg', renderBadge('release', `v${version}`, 'blue'));
+  return { root, version };
+}
+
+function lint(root, tempDir) {
+  return spawnSync(process.execPath, ['scripts/lint.mjs'], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 60000,
+    ...(tempDir && { env: { ...process.env, TMPDIR: tempDir, TMP: tempDir, TEMP: tempDir } }),
+  });
+}
+
+function assertLintPass(root, tempDir) {
+  const result = lint(root, tempDir);
+  assert.equal(result.status, 0, result.error?.message || `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stdout, /shenti-coach lint: PASS/);
+  return result.stdout;
+}
+
+function assertLintFail(root, diagnostic, tempDir) {
+  const result = lint(root, tempDir);
+  assert.equal(result.status, 1, result.error?.message || `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stderr, diagnostic);
+  assert.match(result.stderr, /shenti-coach lint: FAIL/);
+  assert.doesNotMatch(result.stderr, /node:internal|Error: ENOENT/);
+}
+
 // These checks work in the distributed package: no .github or repository .git reads.
 test('npm test is standalone; verify retains strict repository lint', () => {
   const config = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
@@ -47,6 +84,112 @@ test('npm test is standalone; verify retains strict repository lint', () => {
   assert.equal(config.scripts.verify, 'npm run lint && npm test && npm run package');
   assert.equal(Object.keys(config.dependencies ?? {}).length, 0);
   assert.equal(Object.keys(config.devDependencies ?? {}).length, 0);
+});
+
+test('real unpacked layout lints twice without writes and lint tolerates existing local output', (t) => {
+  const { root, version } = lintFixture(t);
+  const parent = path.dirname(root);
+  put(parent, '.git', 'gitdir: /nonexistent-parent-git\n');
+  put(parent, '.github/release-notes.md', '<!-- release-minor: 0.0 -->\n');
+  const tempDir = path.join(parent, 'lint temp');
+  mkdirSync(tempDir);
+  assert.equal(verifyPackage(root, version).ok, true);
+  for (let i = 0; i < 2; i++) {
+    const stdout = assertLintPass(root, tempDir);
+    assert.match(stdout, /PASS VERSION 与 package\.json 一致/);
+    assert.match(stdout, /PASS 示例规格可生成 HTML/);
+    assert.match(stdout, /PASS 结构闸门示例 PASS/);
+    assert.doesNotMatch(stdout, /Release notes/);
+  }
+  assert.deepEqual(readdirSync(tempDir), []);
+  assert.equal(verifyPackage(root, version).ok, true);
+
+  const localOutput = 'dist/lint-demo.html';
+  put(root, localOutput, 'keep my local output\n');
+  assertLintPass(root, tempDir);
+  assert.equal(readFileSync(path.join(root, localOutput), 'utf8'), 'keep my local output\n');
+  assert.throws(() => verifyPackage(root, version), /forbidden package directory: dist/);
+
+  put(root, 'examples/demo-spec.json', JSON.stringify({
+    title: 'Example', nodes: [{ id: 'ROOT', text: 'Example', cls: 'not-a-class' }], edges: [],
+  }));
+  assertLintFail(root, /FAIL 示例规格可生成 HTML/, tempDir);
+  assert.deepEqual(readdirSync(tempDir), [], 'failed builds must also clean up');
+});
+
+test('Git-free source archive keeps the release-notes gate even with VERSION present', (t) => {
+  const { root, version } = lintFixture(t);
+  const minor = version.split('.').slice(0, 2).join('.');
+  const notes = '.github/release-notes.md';
+  const ci = '.github/workflows/ci.yml';
+  put(root, notes, `<!-- release-minor: ${minor} -->\n`);
+  put(root, ci, 'name: CI\n');
+  put(root, '.github/workflows/release.yml', 'name: Release\n');
+  const stdout = assertLintPass(root);
+  assert.match(stdout, /PASS Release notes 覆盖/);
+  assert.doesNotMatch(stdout, /PASS VERSION 与 package\.json 一致/);
+
+  put(root, notes, '<!-- release-minor: 0.0 -->\n');
+  assertLintFail(root, /FAIL Release notes 覆盖 .*: 0\.0 \/ /);
+  rmSync(path.join(root, notes));
+  assertLintFail(root, /FAIL 必需文件齐全: \.github\/release-notes\.md/);
+  put(root, notes, `<!-- release-minor: ${minor} -->\n`);
+  rmSync(path.join(root, ci));
+  assertLintFail(root, /FAIL 必需文件齐全: \.github\/workflows\/ci\.yml/);
+});
+
+test('root-local source markers prevent falling back to package lint without .github files', (t) => {
+  const { root } = lintFixture(t);
+  put(root, '.git', 'gitdir: /nonexistent-shenti-lint-fixture\n');
+  assertLintFail(root, /FAIL 必需文件齐全: \.github\/release-notes\.md/);
+  rmSync(path.join(root, '.git'));
+  put(root, '.github', 'not a directory\n');
+  assertLintFail(root, /FAIL 必需文件齐全: \.github\/release-notes\.md/);
+});
+
+test('package lint requires a regular VERSION matching package.json', (t) => {
+  const { root } = lintFixture(t);
+  const marker = path.join(root, 'VERSION');
+  put(root, 'VERSION', '0.0.0\n');
+  assertLintFail(root, /FAIL VERSION 与 package\.json 一致: 0\.0\.0 \/ /);
+  rmSync(marker);
+  assertLintFail(root, /FAIL 必需文件齐全: \.github\/release-notes\.md/);
+  mkdirSync(marker);
+  assertLintFail(root, /FAIL 分发包 VERSION 为普通文件/);
+});
+
+test('lint uses lstat for a linked VERSION and dangling source markers', (t) => {
+  const { root, version } = lintFixture(t);
+  const marker = path.join(root, 'VERSION');
+  const parent = path.dirname(root);
+  const target = path.join(parent, 'version-target');
+  put(parent, 'version-target', `${version}\n`);
+  rmSync(marker);
+  try { symlinkSync(target, marker); }
+  catch (error) { if (error.code === 'EPERM') return t.skip('symlink creation unavailable'); throw error; }
+  assertLintFail(root, /FAIL 分发包 VERSION 为普通文件/);
+  rmSync(marker);
+  put(root, 'VERSION', `${version}\n`);
+  for (const sourceMarker of ['.git', '.github']) {
+    const link = path.join(root, sourceMarker);
+    symlinkSync(path.join(parent, 'missing-target'), link);
+    assertLintFail(root, /FAIL 必需文件齐全: \.github\/release-notes\.md/);
+    rmSync(link);
+  }
+});
+
+test('lint passes on an actual unpacked ZIP and leaves it verifiable', {
+  skip: !archiveTools && 'zip/unzip unavailable (CI runs this archive regression)',
+}, (t) => {
+  const { root, version } = lintFixture(t);
+  const parent = path.dirname(root);
+  const output = path.join(parent, 'release output');
+  const unpack = path.join(parent, 'unpacked');
+  run('bash', ['scripts/package_skill.sh', output], root);
+  run('unzip', ['-q', path.join(output, 'skill.zip'), '-d', unpack], root);
+  const installed = path.join(unpack, 'shenti-coach');
+  assertLintPass(installed);
+  assert.equal(verifyPackage(installed, version).ok, true);
 });
 
 test('package verifies VERSION/package/SKILL metadata and required layout using Node only', (t) => {

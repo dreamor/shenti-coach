@@ -62,7 +62,7 @@ jobs:
           unzip -t dist/skill.zip
           unzip -q dist/skill.zip -d dist/release-check
           node scripts/verify_package.mjs dist/release-check/shenti-coach --version "${GITHUB_REF_NAME#v}"
-          (cd dist/release-check/shenti-coach && npm test)
+          (cd dist/release-check/shenti-coach && npm run lint && npm test)
 
       - name: Prepare release notes
         env:
