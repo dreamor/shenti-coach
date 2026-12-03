@@ -104,12 +104,34 @@ test('experiment guidance distinguishes circuit and measurement models and leave
   assert.match(biology, /验证检验已有假说或预期，不预设结论/);
 });
 
-test('three-question self-check fails for question one or two yes, or question three no', () => {
+test('three-question self-check rejects identifying descriptions and keeps the yes/yes/no failure polarity', () => {
   const rule = playbooks.split('\n').find((line) => line.includes('自检三问：'));
   assert.ok(rule);
+  assert.match(rule, /①[^？]*待填词\/答案名词/);
+  assert.match(rule, /②[^？]*完整因果链、完整定义或足以唯一识别答案的描述/);
+  assert.match(rule, /③[^？]*不泄题的判断依据或要点/);
   assert.match(rule, /失败条件是 \*\*①是或②是或③否\*\*/);
   assert.match(rule, /只有①否、②否、③是才通过/);
   assert.doesNotMatch(rule, /任一为是就改写/);
+});
+
+test('both playbook fill-in hints point to existing evidence, not answer-equivalent reactions', () => {
+  const fills = between(playbooks, '## 2. 填空题', '## 3. 解答题');
+  assert.match(fills, /术语空只回指题面位置[^；]*比较哪些已给证据[^；]*不泄本题答案的一般小例/);
+  assert.match(fills, /不补题面未给的反应物或产物/);
+  const hints = [...fills.matchAll(/“(B1：[^”]+)”/g)].map((match) => match[1]);
+  assert.equal(hints.length, 2);
+  assert.match(hints[0], /回看题干.*返回大气.*若有过程图.*对照指向大气的箭头两端已给出的标注/);
+  assert.match(hints[1], /回看图中反应①的箭头[^；]*对照题面已标出的起点与终点/);
+  for (const hint of hints) {
+    assert.doesNotMatch(hint, /呼吸作用|分解有机物|有机物分解|CO₂|C3/);
+  }
+  const checklist = read('references/reading-checklist.md');
+  const example = tableRows(between(checklist, '## 六、典型反例', '## 七、交付前自检'))
+    .find(([subject]) => subject === '填空题');
+  assert.ok(example);
+  assert.match(example[2], /对照题面已标出的起点与终点.*用实际 G 编号/);
+  assert.doesNotMatch(example[2], /CO₂|C3/);
 });
 
 test('image-option teaching examples do not decide slope signs or conformity in advance', () => {

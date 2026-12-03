@@ -47,6 +47,8 @@ node shenti-coach/scripts/verify_package.mjs shenti-coach --version "$(cat shent
 mv shenti-coach ~/.codex/skills/
 ```
 
+如果浏览器无法访问 Release 下载地址，但 GitHub CLI 能访问 GitHub API 和官方资产服务器，可尝试 `gh release download --repo dreamor/shenti-coach --pattern 'skill.zip*'`，下载后仍按上面的步骤校验。Git 源码镜像不一定提供 Release 附件，不要把附件 URL 改写成 Git 镜像地址。
+
 `skill.zip` 解压即可使用，已包含 `SKILL.md`、`references/`、`scripts/`、`assets/`、`examples/` 与版本信息；不含 `.git/`、`.github/`、`dist/` 或学生运行账本。
 
 如果 `~/.codex/skills/shenti-coach` 已存在，先把旧目录备份并移出 skills 目录，再执行 `mv`。直接对已存在的同名目录执行 `mv` 会把新版嵌套进旧目录。
@@ -134,7 +136,7 @@ node scripts/render_bigbang.mjs spec.json bigbang.png \
 
 ## 版本记录
 
-当前版本 **2.5.3**。完整版本变更见 [references/changelog.md](references/changelog.md)。
+当前版本 **2.5.4**。完整版本变更见 [references/changelog.md](references/changelog.md)。
 
 ## License
 

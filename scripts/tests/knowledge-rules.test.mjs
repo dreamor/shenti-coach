@@ -364,36 +364,51 @@ test('W1 chemistry conversion and precipitation-titration rules keep equilibrium
   ]);
 });
 
-test('process pH guidance uses a one-sided bound unless two independent constraints exist', () => {
+test('process pH guidance derives bounds from each modelled solution set, not constraint count', () => {
   const rule = paragraph(playbooks, '4. **pH 调控**');
-  has(rule, [
-    /每条实际约束分别写成不等式/, /再求交集/,
-    /只规定某离子残留量上限[^。]*可以只有单侧界限/,
-    /确有另一条独立约束[^。]*才出现另一侧/,
-    /端点是否包含按题意/,
-    /只要求 Fe³⁺ 残留浓度不超过上限[^。]*单侧约束/,
-    /同时要求 Zn²⁺ 尚未开始沉淀[^。]*两条独立条件求交集/,
-  ]);
-  assert.doesNotMatch(rule, /必须先写[^。]*两侧边界/);
+  const quick = paragraph(section(checklist, '### 工艺流程题', '### 题内嵌选项'), '- pH 是否');
+  for (const text of [rule, quick]) {
+    has(text, [
+      /适用的?物种模型/, /分别求[^。]*解集[^。]*再取交集/,
+      /单调[^；。]*可以只给单侧界限/,
+      /酸侧和碱侧[^；。]*非单调[^；。]*上限[^；。]*也可能给出?双侧界限/,
+      /不(?:由独立约束的条数决定|按约束条数定边界)/, /端点[^。]*按题意/,
+    ]);
+    assert.doesNotMatch(text, /另一条独立约束[^。]*才出现另一侧|必须先写[^。]*两侧边界/);
+  }
+  has(rule, [/游离离子浓度还是所考查元素的总溶解浓度/, /另要求杂质不开始沉淀[^；。]*与该条件的解集取交集/]);
 });
 
-test('constant-volume single-reactant shortcut states every model premise and the Q/K fallback', () => {
+test('constant-volume single-reactant shortcut states every model premise and the initial Q/K fallback', () => {
   const rule = paragraph(checklist, '- 平衡与热化学：');
   has(rule, [
     /只有同时满足恒温、恒容、原先已平衡、单一理想气体反应、只补该反应物且无其他扰动/,
     /向消耗所补组分的方向移动/,
     /超出这些前提/, /多反应耦合/,
-    /回到刚混匀后的组成和适用的 Q\/K 判断/,
+    /刚混匀后的组成[^。]*Q\/K 判断该状态的驱动力/,
     /不把捷径套到耦合平衡/,
   ]);
   assert.doesNotMatch(rule, /恒容仅补一种反应物时向消耗该组分的方向移动/);
   const gasRule = paragraph(chemistry, '- “恒容/恒压充惰气”');
   has(gasRule, [
-    /以下用恒温、初态已平衡的单一理想气相反应模型/,
-    /恒容充惰气.*平衡不移动/,
-    /恒压充惰气.*等效于减压/,
+    /以下用恒温、初态已平衡的单一理想气相反应模型/, /无其他扰动/,
+    /恒容充惰气.*平衡不移动/, /恒压充惰气.*等效于减压/,
+    /恒容下充入某反应物且只补这一组分[^。]*向消耗它的方向移动/,
   ]);
   assert.match(rule, /恒压充惰气等效减压/);
+});
+
+test('coupled equilibrium distinguishes current driving forces from final composition and net conversion', () => {
+  const rule = paragraph(chemistry, '- “多反应耦合/重新平衡”');
+  const quick = paragraph(checklist, '- 耦合平衡：');
+  for (const text of [rule, quick]) {
+    has(text, [
+      /只[^；。]*状态的驱动力/,
+      /当下 Q=K[^；。]*(?:只说明它当下无净驱动力|不代表全过程无净转化)/,
+      /求最终平衡组成或[^，。]*净转化[^。]*联立适用的平衡关系、各反应的化学计量关系与物料收支/,
+    ]);
+  }
+  has(rule, [/刚混匀后[^。]*各反应适用的 Q 与 K 比较/, /共享物种[^。]*使该路的 Q 随后偏离 K/, /不强判各路的净转化/]);
 });
 
 test('chemistry elective-one guidance adds titration, electrochemistry, calorimetry and spontaneity steps', () => {
@@ -410,9 +425,12 @@ test('chemistry elective-one guidance adds titration, electrochemistry, calorime
     /水溶液\/熔融、电极是否惰性、浓度及可能电极参与/,
   ]);
   has(paragraph(experiments, '- 定量量热：'), [
-    /测得温升、溶液或量热器吸热、带符号的反应热分开/,
-    /两份溶液总质量、初温与散热近似/, /按实际生成的水量折算/,
-    /初温的简单平均不外推到热容量不同的情况/,
+    /设问求哪个对象的热量[^。]*是否要求按物质的量归一/,
+    /区分测得的温变、溶液和量热装置的吸放热、带符号的反应热/,
+    /溶液质量、比热和装置热容量/, /初温[^。]*不能把简单平均用于热容量不同/,
+    /散热[^。]*可忽略或已校正[^。]*等量异号/,
+    /总热量不作摩尔折算/, /中和热按[^，。]*生成的水的物质的量折算/,
+    /溶解热按[^，。]*溶质的物质的量折算/, /摩尔反应热[^，。]*反应式的计量基准折算/,
   ]);
   has(paragraph(checklist, '- 反应方向与自发性：'), [
     /不能只凭放热或熵增判断自发性/, /不能把“自发”当作“快”/,
@@ -424,10 +442,19 @@ test('chemistry elective-one guidance adds titration, electrochemistry, calorime
   ]);
 });
 
-test('chemistry thin-coverage prompts add rate, industrial-control and hydrolysis decision steps', () => {
-  has(paragraph(chemistry, '- “速率比较/速率图像”'), [
-    /所研究物种/, /时间区间/, /可比口径/, /不同投料.*不能只凭陡峭程度/,
+test('comparable rate slopes describe observations without attributing an individual condition', () => {
+  const rule = paragraph(chemistry, '- “速率比较/速率图像”');
+  has(rule, [
+    /同一物种、同一坐标定义和单位、同一时间区间[^。]*可比的归一化口径[^。]*可以比较实测斜率/,
+    /同一时刻的切线斜率[^。]*同一区间的平均斜率/,
+    /反应物浓度[^。]*消耗速率取浓度斜率的相反数/,
+    /温度或投料不同不自动使实测速率不可比/,
+    /未控制其它影响因素[^。]*不能仅凭斜率差异归因[^。]*不能据此比较温度或投料的单独作用/,
   ]);
+  assert.doesNotMatch(rule, /不同投料[^。]*不能只凭陡峭程度直接比较/);
+});
+
+test('chemistry thin-coverage prompts add industrial-control and hydrolysis decision steps', () => {
   has(paragraph(chemistry, '- “工业流程调控”'), [
     /速率、平衡、分离与回用分开判断/, /作用于哪一环/, /产物与物料收支/,
   ]);
@@ -732,7 +759,11 @@ test('constant-pressure reactive feeds require a stoichiometric feed check, not 
   const rule = paragraph(chemistry, '- “恒容/恒压充惰气”');
   const quick = paragraph(checklist, '- 平衡与热化学：');
   for (const text of [rule, quick]) {
-    has(text, [/恒容充惰气[^；。]*平衡不移/, /恒压充惰气[^；。]*等效(?:于)?减压/, /恒温恒压/, /无惰性组分/, /换算到同一边/, /比例相同[^。；]*才是[^。；]*等效平衡/, /比例不同[^。；]*反应商与 K[^。；]*重算/]);
+    has(text, [
+      /恒容充惰气[^；。]*平衡不移/, /恒压充惰气[^；。]*等效(?:于)?减压/, /恒温恒压/, /无惰性组分/,
+      /前后投料都能各自[^。]*一个计量进度[^。]*对侧组分全部折算为零[^。]*非负投料[^。]*换算到同一边/,
+      /比例相同[^。；]*才是[^。；]*等效平衡/, /比例不同[^。；]*反应商与 K[^。；]*重算/,
+    ]);
     assert.doesNotMatch(text, /恒压充反应物属等效平衡/);
   }
   has(rule, [/投料本为计量比时充入纯产物/, /只补 N₂ 会改变/, /不能仅由比例不同断定一定发生净反应/]);
