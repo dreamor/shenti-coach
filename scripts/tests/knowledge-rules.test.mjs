@@ -12,6 +12,8 @@ import { isReleaseSourcePath } from '../verify_package.mjs';
 const read = (file) => readFileSync(path.join(repoRoot, file), 'utf8');
 const libs = read('references/subject-libs.md');
 const checklist = read('references/reading-checklist.md');
+const playbooks = read('references/question-type-playbooks.md');
+const experiments = read('references/experiment-checklist.md');
 const regression = read('references/regression-suite.md');
 
 function section(text, start, end) {
@@ -359,6 +361,79 @@ test('W1 chemistry conversion and precipitation-titration rules keep equilibrium
     /pM-pR 型/, /负对数口径/, /斜率由化学计量数和轴的次序确定/,
     /Ksp 越大[^。；]*加权 p 值和越小/, /不以到原点的距离作通则/,
     /指示剂浓度上限/, /不把“沉淀完全”当作残余为零/,
+  ]);
+});
+
+test('process pH guidance uses a one-sided bound unless two independent constraints exist', () => {
+  const rule = paragraph(playbooks, '4. **pH 调控**');
+  has(rule, [
+    /每条实际约束分别写成不等式/, /再求交集/,
+    /只规定某离子残留量上限[^。]*可以只有单侧界限/,
+    /确有另一条独立约束[^。]*才出现另一侧/,
+    /端点是否包含按题意/,
+    /只要求 Fe³⁺ 残留浓度不超过上限[^。]*单侧约束/,
+    /同时要求 Zn²⁺ 尚未开始沉淀[^。]*两条独立条件求交集/,
+  ]);
+  assert.doesNotMatch(rule, /必须先写[^。]*两侧边界/);
+});
+
+test('constant-volume single-reactant shortcut states every model premise and the Q/K fallback', () => {
+  const rule = paragraph(checklist, '- 平衡与热化学：');
+  has(rule, [
+    /只有同时满足恒温、恒容、原先已平衡、单一理想气体反应、只补该反应物且无其他扰动/,
+    /向消耗所补组分的方向移动/,
+    /超出这些前提/, /多反应耦合/,
+    /回到刚混匀后的组成和适用的 Q\/K 判断/,
+    /不把捷径套到耦合平衡/,
+  ]);
+  assert.doesNotMatch(rule, /恒容仅补一种反应物时向消耗该组分的方向移动/);
+  const gasRule = paragraph(chemistry, '- “恒容/恒压充惰气”');
+  has(gasRule, [
+    /以下用恒温、初态已平衡的单一理想气相反应模型/,
+    /恒容充惰气.*平衡不移动/,
+    /恒压充惰气.*等效于减压/,
+  ]);
+  assert.match(rule, /恒压充惰气等效减压/);
+});
+
+test('chemistry elective-one guidance adds titration, electrochemistry, calorimetry and spontaneity steps', () => {
+  has(paragraph(chemistry, '- 滴定曲线：'), [
+    /酸碱滴定先算加料反应后的剩余量/,
+    /当量点前、当量点还是过量/, /谁控制 pH/,
+    /pH 突跃选指示剂/, /观测终点和计量当量点/,
+    /pM-pR 型沉淀平衡图/, /指示剂浓度上限/, /不把“沉淀完全”当作残余为零/,
+  ]);
+  has(paragraph(chemistry, '- 原电池/电解池装置图：'), [
+    /先辨池型和充放电工况/, /半反应判阴阳极/, /电子走外电路/,
+    /离子按实际电解质、盐桥或膜迁移/, /介质和电极是否参与/,
+    /腐蚀与防护先核电接触、电解质、pH 和供氧/,
+    /水溶液\/熔融、电极是否惰性、浓度及可能电极参与/,
+  ]);
+  has(paragraph(experiments, '- 定量量热：'), [
+    /测得温升、溶液或量热器吸热、带符号的反应热分开/,
+    /两份溶液总质量、初温与散热近似/, /按实际生成的水量折算/,
+    /初温的简单平均不外推到热容量不同的情况/,
+  ]);
+  has(paragraph(checklist, '- 反应方向与自发性：'), [
+    /不能只凭放热或熵增判断自发性/, /不能把“自发”当作“快”/,
+    /不默认套自由能公式/,
+  ]);
+  has(paragraph(checklist, '- 滴定：'), [
+    /酸碱滴定先算加料反应后的剩余量/,
+    /沉淀滴定.*允许残余量/, /“沉淀完全”不等于残余为零/,
+  ]);
+});
+
+test('chemistry thin-coverage prompts add rate, industrial-control and hydrolysis decision steps', () => {
+  has(paragraph(chemistry, '- “速率比较/速率图像”'), [
+    /所研究物种/, /时间区间/, /可比口径/, /不同投料.*不能只凭陡峭程度/,
+  ]);
+  has(paragraph(chemistry, '- “工业流程调控”'), [
+    /速率、平衡、分离与回用分开判断/, /作用于哪一环/, /产物与物料收支/,
+  ]);
+  has(paragraph(chemistry, '- “盐类水解”'), [
+    /先列溶质解离出的离子/, /哪些离子与水建立水解平衡/,
+    /竞争|相互促进\/抑制/, /不把“弱离子”标签直接当/,
   ]);
 });
 
