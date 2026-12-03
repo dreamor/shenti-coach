@@ -22,6 +22,19 @@ test('experiment conclusion prompts separate evidence from the answer across mod
   assert.match(isolation, /用它定位证据，但不代做题目要求的比较或推论/);
 });
 
+test('condition checks and follow-ups stay grounded in the current visible question', () => {
+  const skill = docs.get('SKILL.md');
+  const checklist = docs.get('references/reading-checklist.md');
+  const modes = docs.get('references/modes-and-input.md');
+  assert.match(skill, /当前可见题面.*所属对象和小问.*范围、符号、单位或比较基准/);
+  assert.match(skill, /不借已知题源补出学生还没发的题或图/);
+  assert.match(checklist, /原词或图表位置 → 对象与小问 → 范围、符号、单位或比较基准 → 影响哪一步/);
+  assert.match(checklist, /不从像素读未标数值.*不把解析措辞倒填为已知/);
+  assert.match(modes, /看不到该小问.*看得到该小问但缺图.*只请求影响当前一步/);
+  assert.match(modes, /补充或纠正后.*保留已确认且不受影响的条件.*不要求重发整题/);
+  assert.match(modes, /补图、改读数或追问某一步时保留当前模式/);
+});
+
 function eachDoc(patterns) {
   for (const [file, text] of docs) {
     for (const pattern of patterns) assert.ok(pattern.test(text), `${file}: missing ${pattern}`);
