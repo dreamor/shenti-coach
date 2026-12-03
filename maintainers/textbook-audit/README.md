@@ -49,7 +49,7 @@
 - **没有逐页人工通读全部 23 册**。清册是“章节级 + 重点节”的审计底稿，不是“全书逐字校对完成”的声明。
 - 没有把 OCR 结果当作公式/图表证据；扫描册的公式与图形仍需回看 PNG。
 - 没有修改 `references/` 中的学生端规则；所有“值得补”只进入 `gaps.md` 建议清单。
-- 没有改动冻结题库；没有把 `references/regression-suite.md` 第 18 节纳入任何提交。
+- 没有改动冻结题库；没有把 `references/regression-suite.md` 第 18 节并入教材审计提交。该节已移至 `maintainers/regression-replays/18-constant-pressure-feed-2026-12-03.md`，不进入发布包。
 - 没有做模型回放。文字断言 PASS 不等于教学有效或模型输出正确。
 
 ## 6. 文件说明
