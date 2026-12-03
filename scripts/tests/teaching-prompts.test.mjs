@@ -10,6 +10,18 @@ import { repoRoot } from './helpers.mjs';
 const sources = ['SKILL.md', 'references/reading-checklist.md', 'references/modes-and-input.md'];
 const docs = new Map(sources.map((file) => [file, readFileSync(path.join(repoRoot, file), 'utf8')]));
 
+test('experiment conclusion prompts separate evidence from the answer across modes', () => {
+  const skill = docs.get('SKILL.md');
+  const isolation = readFileSync(path.join(repoRoot, 'references/answer-isolation.md'), 'utf8');
+  assert.match(skill, /题面直接给出的观察.*需要读图比较的结果.*由结果推出的结论/);
+  assert.match(skill, /未获完整解答授权.*哪组对照.*哪个指标.*核什么前提/);
+  assert.match(skill, /不替学生读出待答的变化方向.*不把组间差异和处理因素合并/);
+  assert.match(skill, /后续小问、提示或收尾.*前一空的待答推论/);
+  assert.match(skill, /预期控制不等于已验证控制/);
+  assert.match(isolation, /对照自然组和屏蔽组的相对传粉率.*不写两组谁高、哪类访花者有贡献/);
+  assert.match(isolation, /用它定位证据，但不代做题目要求的比较或推论/);
+});
+
 function eachDoc(patterns) {
   for (const [file, text] of docs) {
     for (const pattern of patterns) assert.ok(pattern.test(text), `${file}: missing ${pattern}`);
