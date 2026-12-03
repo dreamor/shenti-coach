@@ -39,7 +39,7 @@ function tableRows(text) {
     .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
 }
 
-test('strict monotonicity requires differentiability and excludes every constant segment', () => {
+test('the derivative criterion for strict monotonicity excludes every constant segment', () => {
   const rule = ruleParagraph(libs, '- “单调递增”');
   assert.ok(rule);
   assert.match(rule, /区间内部可导/);
@@ -83,9 +83,25 @@ test('terminology hints use condition anchors, not complete definitions that ide
 test('answer isolation covers all eight modules, including the teaching takeaway', () => {
   assert.doesNotMatch(isolation, /`〇`–`六`/);
   assert.doesNotMatch(playbooks, /`〇`–`六`/);
+  const checklist = read('references/reading-checklist.md');
+  assert.doesNotMatch(checklist, /`〇`–`六`/);
+  assert.match(checklist, /指纹反查过 `〇`–`七`/);
   assert.match(isolation, /八模块讲解区（`〇`–`七`）/);
   assert.match(isolation, /`七、审题收获`.*同样不得写答案，没有整块豁免/);
   assert.match(isolation, /指纹检查不代替人工语义复核/);
+});
+
+test('experiment guidance distinguishes circuit and measurement models and leaves outcomes open', () => {
+  const experiments = read('references/experiment-checklist.md');
+  const design = between(experiments, '## 一、通用九项', '## 二、物理实验');
+  const physics = between(experiments, '## 二、物理实验', '## 三、化学实验');
+  const biology = between(experiments, '## 四、生物实验', '## 五、实验空白题');
+  assert.match(design, /按设计选.*单纯观察不硬设对照组/);
+  assert.match(design, /重复读数不算独立重复/);
+  assert.match(physics, /模拟刻度.*估读规则.*数字仪表.*不另估一位/);
+  assert.match(physics, /串联限流.*阻值最大.*分压.*输出电压最小/);
+  assert.match(physics, /只有用悬挂物重力近似绳张力时.*直接测张力时不套此质量比/);
+  assert.match(biology, /验证检验已有假说或预期，不预设结论/);
 });
 
 test('three-question self-check fails for question one or two yes, or question three no', () => {
@@ -195,7 +211,9 @@ test('example reuses the unchanged domain diagram and explains its textbook edit
   assert.match(example, /本示例改用 `examples\/demo-spec.json` 的同一道定义域题/);
   assert.match(example, /未重新渲染/);
   assert.match(example, /人教A版必修一作教学映射/);
-  assert.match(example, /人教B版（2019 课标版）.*必修第二册第四章.*原目录待复核/);
+  assert.match(example, /人教B版（2019 课标版）.*必修第二册第四章 4\.2/);
+  assert.match(textbookMap, /### 必修第二册\n- 第四章[^\n]*4\.2 对数与对数函数/);
+  assert.doesNotMatch(example, /原目录待复核/);
   assert.match(example, /!\[[^\]]+\]\(\.\.\/examples\/demo-bigbang\.png\)/);
   assert.ok(readFileSync(path.join(repoRoot, 'examples/demo-bigbang.png')).length > 0);
   const tree = between(example, '\n四、大爆炸展开图', '\n五、收敛·路径提示');

@@ -2,7 +2,7 @@
 
 题目：已知函数 f(x)=lg(x²−2x−3)，求 f(x) 的定义域。
 
-（本示例改用 `examples/demo-spec.json` 的同一道定义域题，复用仓库已有 `examples/demo-bigbang.png`，使文本树与现有图一致；未重新渲染，也不冒充新生成图片。按现有图的副标题采用人教A版必修一作教学映射；辽宁默认仍为人教B版。人教B版（2019 课标版）的对数主题对应必修第二册第四章，原目录待复核，详见 `liaoning-textbook-map.md`。）
+（本示例改用 `examples/demo-spec.json` 的同一道定义域题，复用仓库已有 `examples/demo-bigbang.png`，使文本树与现有图一致；未重新渲染，也不冒充新生成图片。按现有图的副标题采用人教A版必修一作教学映射；辽宁默认仍为人教B版。人教B版（2019 课标版）的对数主题对应必修第二册第四章 4.2，对照已核目录见 `liaoning-textbook-map.md`。）
 
 〇、题目复述与题型识别
 
