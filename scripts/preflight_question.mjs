@@ -25,7 +25,7 @@ const ANSWER_MARK_RE = /[（(]\s*([1-9１-９]|[ⅠⅡⅢⅣ])\s*[）)]/g;
 const CIRCLED_RE = /[①②③④⑤⑥⑦⑧⑨⑩]/g;
 const OPEN_WORDS = ['原因', '理由', '目的', '作用', '优点', '措施', '方案', '设计', '解释', '说明', '判断', '评价', '分析'];
 // 同一套动作边界用于有空/无空题：分句首或明确的“并/且”连接，不能只见词就加点。
-const DEMAND_RE = /(?:^\s*|(?:并且|并|且)\s*)(?:(?:请|试|再)\s*)?(说明(?!了)|解释(?!了)|分析|为什么|写出|指出|简述|阐述|判断|能否|是否|求|计算(?!结果|过程)|证明|回答|画出|画图|作图|作出|绘制|画|标出|完成|设计|提出|排序|连接|讨论|估计|推导|比较)/g;
+const DEMAND_RE = /(?:^\s*|(?:并且|并|且)\s*)(?:(?:请|试|再)\s*)?(?:在图\s*[0-9一二三四甲乙丙丁]*\s*中\s*(?:定性|定量)?\s*(?=画|作图|作出|绘制|标出))?(说明(?!了)|解释(?!了)|分析|为什么|写出|指出|简述|阐述|判断|能否|是否|求|计算(?!结果|过程)|证明|回答|画出|画图|作图|作出|绘制|画|标出|完成|设计|提出|排序|连接|讨论|估计|推导|比较)/g;
 const BLANK_RE = /_{2,}|＿{2,}/;
 const CLAUSE_RE = /([，,。；;？！?!\n]+)/;
 const ANSWER_CONTINUATION_RE = /^\s*(?:答(?:案)?|结果(?:为|是|[:：])|(?:\$[^$]+\$|[A-Za-z][A-Za-z0-9_{}^]*)\s*[=＝]|_{2,}|＿{2,})/;
@@ -140,6 +140,28 @@ function demandGroups(text) {
   return groups;
 }
 
+// Count coordinated deliverables only when each names its own math quantity.
+const NAMED_QUANTITY = String.raw`[\p{Script=Han}]{1,12}\s*\$[^\n$]+\$(?:\s*的(?:值|大小))?`;
+const COORDINATED_QUANTITIES_RE = new RegExp(`^求(?:出)?\\s*(${NAMED_QUANTITY})\\s*(?:和|及|与)\\s*(${NAMED_QUANTITY})\\s*$`, 'u');
+
+function completionTables(text, q) {
+  const slots = [];
+  const remainder = text.replace(/(^|[，,。；;\n]|并且|并|且)[^\S\n]*完成(?:下表|表格)[。；;：:]?[^\S\n]*\n(?:[^\S\n]*\n)*((?:[^\S\n]*\|[^\n]*\|[^\S\n]*(?:\n|$))+)/g, (match, boundary, table) => {
+    const rows = table.trim().split('\n').map((line) => line.trim().slice(1, -1).split(/(?<!\\)\|/).map((cell) => cell.trim()));
+    const [header, separator, ...body] = rows;
+    if (table.includes('`') || !separator?.every((cell) => /^:?-{3,}:?$/.test(cell)) || header.length < 2 || header.some((cell) => !cell) || !body.length || rows.some((cells) => cells.length !== header.length)) return match;
+    for (const [i, cells] of body.entries()) {
+      if (cells.every((cell) => !cell)) continue;
+      for (const [j, cell] of cells.entries()) {
+        if (!cell) slots.push({ q, hint: `表格第 ${i + 1} 行：${header[j]}`.slice(0, 100), kind: '表格填空' });
+      }
+    }
+    // Explicit underscores were already counted in the normalized input.
+    return `${boundary}\n`;
+  });
+  return { slots, remainder };
+}
+
 function audit(row) {
   const stem = String(row.stem ?? '');
   const answer = String(row.official_answer ?? row.answer ?? '');
@@ -154,12 +176,14 @@ function audit(row) {
     const text = String(d.text ?? '');
     if (!text.trim()) return [];
     const q = d.label ? `Q${normLabel(d.label)}` : '无小问编号';
-    const demands = demandGroups(text);
-    if (demands.length) {
-      // 每个独立动作分别计数；已有显式空覆盖该动作/答案续句时不再补点。
-      return demands.filter((demand) => !BLANK_RE.test(demand.text)).map((demand) => ({
-        q, hint: demand.text.slice(0, 100),
-        kind: /理由|原因|为什么/.test(demand.text) ? '理由' : demand.action,
+    const { slots, remainder } = completionTables(text, q);
+    const demands = demandGroups(remainder);
+    if (demands.length || slots.length) {
+      // 已有显式空覆盖该动作/答案续句时不再补点。
+      return slots.concat(demands.filter((demand) => !BLANK_RE.test(demand.text)).flatMap((demand) => {
+        const pair = demand.action === '求' && COORDINATED_QUANTITIES_RE.exec(demand.text);
+        if (pair) return pair.slice(1).map((quantity) => ({ q, hint: `求${quantity}`.slice(0, 100), kind: '求' }));
+        return [{ q, hint: demand.text.slice(0, 100), kind: /理由|原因|为什么/.test(demand.text) ? '理由' : demand.action }];
       }));
     }
     // 没有动作词的带编号小问仍保留原来的一个作答点；无编号陈述不虚构。
@@ -177,13 +201,15 @@ function audit(row) {
   if (total && STAGE_WORDS.some((w) => stem.includes(w))) risks.push('stage_boundary');
   if (total && ORDER_WORDS.some((w) => stem.includes(w))) risks.push('order_boundary');
   if (total && MULTI_WORDS.some((w) => stem.includes(w))) risks.push('multi_point_blank');
-  if ((row.warnings ?? []).some((w) => /图|图片/.test(w))) risks.push('figure_mismatch');
+  const panelReview = (warning) => warning.startsWith('待核对图中面板与占位：');
+  if ((row.warnings ?? []).some(panelReview)) risks.push('figure_panel_review');
+  if ((row.warnings ?? []).some((w) => !panelReview(w) && /图片文件不存在|图片路径未获|未找到.*图.*路径/.test(w))) risks.push('figure_mismatch');
   if ((row.warnings ?? []).some((w) => /残留空位/.test(w))) risks.push('stray_blank_marker');
   if (implicitSlots.length) risks.push('implicit_answer_slot');
   if (details.some((d) => (d.blanks ?? 0) === 0 && countDemandSubItems(d.text ?? '') >= 2)) {
     risks.push('implicit_multi_item');
   }
-  if (row.kind === 'free_with_embedded_options') risks.push('embedded_options_ownership');
+  if (!isChoice && (row.kind === 'free_with_embedded_options' || row.options?.length)) risks.push('embedded_options_ownership');
   if (row.warnings?.length) risks.push('input_warning');
   if (!answer.trim()) risks.push('missing_official_answer');
   const score = answerSlots * 3 + details.length * 2 + risks.length * 2 + (risks.includes('stage_boundary') ? 8 : 0) + (risks.includes('open_answer_blank') ? 5 : 0);

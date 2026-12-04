@@ -140,8 +140,9 @@ test('normalization preserves stem/option image ownership and continuous G numbe
   assert.deepEqual(normalized.warnings, []);
 });
 
-function preflight(t, questions) {
+function preflight(t, questions, files = []) {
   const dir = createTempDir(t);
+  for (const file of files) writeFileSync(path.join(dir, file), 'file fixture');
   const input = path.join(dir, 'normalized.jsonl');
   const output = path.join(dir, 'audit.jsonl');
   const summary = path.join(dir, 'summary.json');
@@ -246,6 +247,59 @@ for (const [stem, expectedBlanks, expectedSlots, expectedSubquestions] of [
     assert.equal(row.subquestions, expectedSubquestions);
   });
 }
+
+test('preflight flags unbound top-level options on experiments without assigning them', (t) => {
+  const stem = '（1）排步骤____。\nA. 第一步\nB. 第二步\n（2）读数____。\n（3）选择故障____。';
+  const options = { A: '断路', B: '短路' };
+  const { rows, audited } = preflight(t, [
+    { stem, type: '实验题', options },
+    { stem: '排序____。\nA. 第一步\nB. 第二步', type: '实验题' },
+    { stem: '下列正确的是', type: '选择题', options },
+  ]);
+  assert.equal(rows[0].kind, 'experiment');
+  assert.deepEqual(rows[0].options.map(({ text }) => text), ['断路', '短路']);
+  assert.equal(rows[0].subquestion_details[0].text.includes('A. 第一步'), true);
+  assert.deepEqual(audited.map(({ risks }) => risks.includes('embedded_options_ownership')), [true, false, false]);
+});
+
+test('preflight separates a pair of named outputs but not a combined expression or input condition', (t) => {
+  const { audited } = preflight(t, [
+    { stem: '（1）求临界值 $c$ 和误诊率 $q(c)$；\n（2）求 $f(c)$ 的解析式，并求 $f(c)$ 的最小值。' },
+    { stem: '（1）求 $a$ 和 $b$ 的和。' },
+    { stem: '已知质量 $m$ 和速度 $v$，求动能 $E$。' },
+    { stem: '求临界值 $c$ 和误诊率 $q(c)$：____、____。' },
+  ]);
+  assert.deepEqual(audited.map(({ answer_slots }) => answer_slots), [4, 1, 1, 2]);
+  assert.deepEqual(audited[0].implicit_answer_slots.map(({ q }) => q), ['Q1', 'Q1', 'Q2', 'Q2']);
+});
+
+test('preflight counts empty cells only in a requested completion table', (t) => {
+  const table = '| 对象1 | 对象2 |\n|---|---|\n| 已知 | |\n| 已知 | |\n| | 已知 |';
+  const { audited } = preflight(t, [
+    { stem: `（1）求速率。\n（2）写出方程；并在图2中定性画出图线。\n（3）请类比两种情境，完成下表。\n\n${table}` },
+    { stem: `（1）已知下表，说明理由。\n\n${table}` },
+    { stem: `（1）完成下表。\n\n${table.replace('| 已知 | |', '| 已知 | ____ |')}` },
+    { stem: '（1）完成下表。\n\n| 对象1 | 对象2 |\n|---|---|\n| 已知 | | 多余 |' },
+  ]);
+  assert.deepEqual(audited.map(({ answer_slots }) => answer_slots), [6, 1, 3, 1]);
+  assert.deepEqual(audited.map(({ blanks }) => blanks), [0, 0, 1, 0]);
+  assert.deepEqual(audited[0].implicit_answer_slots.filter(({ kind }) => kind === '表格填空').map(({ q, hint }) => [q, hint]), [
+    ['Q3', '表格第 1 行：对象2'], ['Q3', '表格第 2 行：对象2'], ['Q3', '表格第 3 行：对象1'],
+  ]);
+});
+
+test('figure panel review is distinct from missing stem images, including option-only figures', (t) => {
+  const stem = '[图]如图1所示，请在图2中画出曲线。';
+  const { rows, audited } = preflight(t, [
+    { stem, images: ['/combined.png'] },
+    { stem: '[图]如图1所示，[图]如图2所示。', images: ['/combined.png'] },
+    { stem, type: '选择题', options: [{ text: '选项', image: '/option.png' }] },
+  ], ['combined.png', 'option.png']);
+  assert.deepEqual(audited.map(({ risks }) => risks.includes('figure_panel_review')), [true, true, false]);
+  assert.deepEqual(audited.map(({ risks }) => risks.includes('figure_mismatch')), [false, false, true]);
+  assert.match(rows[0].warnings[0], /不凭数量判断缺图/);
+  assert.equal(rows[1].warnings.length, 1);
+});
 
 test('official answer segmentation never dictates question-side slot counts', (t) => {
   const stem = '已知 a+1=2，求 a 的值。';
