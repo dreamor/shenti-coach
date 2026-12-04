@@ -48,7 +48,9 @@ function parseOptionItem(item, index) {
     const label = String(item.label ?? item.key ?? item.letter ?? fallbackLabel).replace(/[.．、:：\s]/g, '').toUpperCase();
     const text = item.text ?? item.content ?? item.value ?? '';
     const images = asArray(item.image ?? item.images ?? item.img).filter(Boolean);
-    return { label: label || fallbackLabel, text: String(text), images, raw: item };
+    const option = { label: label || fallbackLabel, text: String(text), images, raw: item };
+    if (Object.hasOwn(item, 'textAfter') && typeof item.textAfter === 'string') option.textAfter = item.textAfter;
+    return option;
   }
   const raw = String(item ?? '').trim();
   const m = /^([A-Ha-h])\s*[.．、:：]\s*(.*)$/s.exec(raw);
@@ -181,7 +183,9 @@ function findSubquestionMatches(text, { loose = false } = {}) {
     const prev2 = text.slice(Math.max(0, m.index - 2), m.index);
     // 函数记号 f(1)、下标 a(2)、LaTeX 命令后紧跟的括号都不是小问起点。
     if (/[A-Za-z0-9_$\\]/.test(prev)) continue;
-    const boundary = m.index === 0 || /[\s\n。；;：:？！]/.test(prev) || prev2 === '\\n';
+    // 题库字面占位符可跨图开启下一小问；普通方括号、Markdown 图片和转义不算。
+    const followsFigure = text.slice(Math.max(0, m.index - 3), m.index) === '[图]' && !['!', '\\'].includes(text[m.index - 4]);
+    const boundary = m.index === 0 || /[\s\n。；;：:？！]/.test(prev) || prev2 === '\\n' || followsFigure;
     if (!boundary && !loose) continue;
     if (num !== expected) continue;
     out.push({ ...m, label });

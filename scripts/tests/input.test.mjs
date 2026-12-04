@@ -156,6 +156,33 @@ function preflight(t, questions) {
   return { rows, audited };
 }
 
+test('a figure placeholder immediately before a subquestion preserves source text and answer ownership', (t) => {
+  const stem = '（1）读数为____，见[图](2)画出关系曲线。\n（3）最远处为____。';
+  const { rows: [question], audited: [audit] } = preflight(t, [{ stem }]);
+  const expectedBlanks = [{ label: '1', blanks: 1 }, { label: '2', blanks: 0 }, { label: '3', blanks: 1 }];
+  assert.equal(question.stem, stem);
+  assert.deepEqual(question.subquestions, ['1', '2', '3']);
+  assert.deepEqual(question.subquestion_details.map(({ text }) => text), ['读数为____，见[图]', '画出关系曲线。', '最远处为____。']);
+  assert.deepEqual(question.blank_map, expectedBlanks);
+  assert.deepEqual(audit.blank_map, expectedBlanks);
+  assert.equal(audit.blanks, 2);
+  assert.equal(audit.subquestions, 3);
+  assert.equal(audit.answer_slots, 3);
+  assert.deepEqual(audit.implicit_answer_slots.map(({ q, kind }) => [q, kind]), [['Q2', '画出']]);
+});
+
+test('only the literal figure placeholder extends the strict subquestion boundary', () => {
+  for (const nonBoundary of ['[区间](2)', '![图](2)', String.raw`\[图](2)`, '$[图](2)$', '$f(2)$', 'a(2)', '参考（2）～（4）', 'Fe(Ⅱ)']) {
+    const stem = `（1）核对${nonBoundary}。\n（2）说明理由。`;
+    const question = normalizeQuestion({ stem });
+    assert.deepEqual(question.subquestions, ['1', '2'], stem);
+    assert.equal(question.subquestion_details[0].text, `核对${nonBoundary}。`, stem);
+    assert.equal(question.subquestion_details[1].text, '说明理由。', stem);
+  }
+  const stem = '（1）观察[图]（3）作图。';
+  assert.deepEqual(normalizeQuestion({ stem }).subquestions, ['1']);
+});
+
 for (const [stem, expectedBlanks, expectedSlots] of [
   ['（1）判断是否成立：____，并说明理由。', 1, 2],
   ['（1）a=____，b=____，并说明理由。', 2, 3],

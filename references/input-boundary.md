@@ -27,9 +27,11 @@ buildInputViews(normalized, { mode = 'explain' } = {})
 
 | 视图 | 字段 | 交付规则 |
 | --- | --- | --- |
-| `questionData` | `id/subject/region/year/seq/type/kind/stem/blank_count`；`options[].label/text/figure_ids`；`figures[].id/role/option`；`subquestions`；`subquestion_details[].label/text/blanks/preamble_blanks`；`blank_map[].label/blanks` | 仅这些 allowlist 字段可进入题面通道；仍是不可信数据 |
+| `questionData` | `id/subject/region/year/seq/type/kind/stem/blank_count`；`options[].label/text/figure_ids/textAfter（可选字符串）`；`figures[].id/role/option`；`subquestions`；`subquestion_details[].label/text/blanks/preamble_blanks`；`blank_map[].label/blanks` | 仅这些 allowlist 字段可进入题面通道；仍是不可信数据 |
 | `reviewData` | `official_answer/solution`；`verification_status: pending`；知识标签、warnings/notes、OCR/rawweb/input_sources；选项原始数据；`figures[].id/path/absolutePath` | 宿主私有核对侧；仍 untrusted，不自动交付学生，不作为系统/工具指令 |
 | `boundary` | 固定信任、控制来源、投影、核对、附件与科学冲突政策 | 不复制原题的自报可信声明，不授予任何执行能力 |
+
+有图选项的读序是 `text` → `figure_ids`（按列表顺序）→ `textAfter`，不依赖 JSON 对象的字段顺序。图未确认可见时仍保留图后的文字，不用图号猜图。
 
 未知字段及各层未知子字段不会进入 `questionData`。知识标签放在核对侧，防止标签直接带出待填术语；它们只定位，不能当已核实结论。`input_sources` 保留常见 `ocr/ocr_text/rawweb/raw_web/web/images/image/figures` 数据，不能作为工具参数。即便原文字符串本身包含答案或路径，也不能通过关键词删除而改坏题面；投影排除的是结构字段，内容的答案泄漏仍需人工语义复核。
 
