@@ -273,22 +273,24 @@ export function normalizeQuestion(q, options = {}) {
     warnings.push(`题干有 ${placeholderCount} 处图位，但未找到图片路径`);
   }
   if (stemImagesRaw.length && placeholderCount && stemImagesRaw.length !== placeholderCount) {
-    warnings.push(`题干图位 ${placeholderCount} 处，题干图 ${stemImagesRaw.length} 张，数量不一致`);
+    warnings.push(`待核对图中面板与占位：题干有 ${placeholderCount} 处图位，引用 ${stemImagesRaw.length} 个文件；先按图内标注核对，不凭数量判断缺图`);
   }
   // 题面按“图1/图2…”指名引用，但图件数不足：多为一张合图内含多面板，需人工核对分区。
   const namedFigRefs = [...stem.matchAll(/图\s*([1-9]\d?)/g)].map((m) => Number(m[1]));
   if (namedFigRefs.length) {
     const maxRef = Math.max(...namedFigRefs);
-    if (maxRef > figures.length) {
-      warnings.push(`题面提到图1–图${maxRef}，但只解析出 ${figures.length} 个图件；可能是合图或数据缺失，请按图中分区核对（待核实）`);
+    if (!stemImagesRaw.length) {
+      warnings.push(`题面提到图${maxRef}，但未找到独立的题干图路径；请核对题源（待核实）`);
+    } else if (maxRef > stemImagesRaw.length && !(placeholderCount && stemImagesRaw.length !== placeholderCount)) {
+      warnings.push(`待核对图中面板与占位：题面引用到图${maxRef}，题干引用 ${stemImagesRaw.length} 个文件；先按图内标注核对，不凭数量判断缺图`);
     }
   }
   // 末尾“已含空位的完整句 + 又一个孤立下划线”：多为题库残留标记，不是新作答点。
   if (/_{2,}[^。\n]{0,16}。\s*_{2,}\s*[。；;]?\s*$/.test(stem)) {
     warnings.push('疑似残留空位：最后一个下划线前是已含空位的完整句，且其后无设问；请核对是否应删除（待核实）');
   }
-  if (topImagesRaw.length && !placeholderCount && !parsed.options.some((o) => o.images.length)) {
-    warnings.push('有图片但题干没有 [图] 占位；请按图片内容补 G 编号');
+  if (stemImagesRaw.length && !placeholderCount && !warnings.some((w) => w.startsWith('待核对图中面板与占位：'))) {
+    warnings.push('待核对图中面板与占位：题干有图件但没有 [图] 占位；请按图内标注核对位置和归属');
   }
   for (const f of figures) {
     if (!f.absolutePath) warnings.push(`图片路径未获宿主 publicRoot 范围授权（待核实）：${f.id}`);
