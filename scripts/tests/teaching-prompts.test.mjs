@@ -35,6 +35,16 @@ test('condition checks and follow-ups stay grounded in the current visible quest
   assert.match(modes, /补图、改读数或追问某一步时保留当前模式/);
 });
 
+test('short explanation review covers independent criteria, graph grounding and whole-hint answer isolation', () => {
+  const skill = docs.get('SKILL.md');
+  assert.match(skill, /整题讲解先找齐独立判据，只问一项就只处理该项/);
+  assert.match(skill, /只问怎么辨别.*辨别动作就停.*不顺带讲用途/);
+  assert.match(skill, /分开坐标轴的量和单位、刻度或曲线读数、由图推出的关系/);
+  assert.match(skill, /写清比较的两个对象和基准.*不.*预设同向/);
+  assert.match(skill, /轴标或对象看不清时，标出具体待核处，不猜/);
+  assert.match(skill, /用整段提示试判一次.*只剩匹配一个选项、术语或结论.*保留要找的证据/);
+});
+
 function eachDoc(patterns) {
   for (const [file, text] of docs) {
     for (const pattern of patterns) assert.ok(pattern.test(text), `${file}: missing ${pattern}`);
