@@ -137,12 +137,12 @@ function publicImageExists(absolutePath, publicRoot) {
   }
 }
 
-function countPlaceholders(stem) {
-  return [...String(stem ?? '').matchAll(/\[图\]|【图】|\[image\]|\[img\]/gi)].length;
-}
-
 function countBlanks(text) {
   return [...String(text ?? '').matchAll(/_{2,}|＿{2,}/g)].length;
+}
+
+function asciiDigits(label) {
+  return label.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
 }
 
 function labelNumber(label) {
@@ -150,67 +150,70 @@ function labelNumber(label) {
   return roman[label] ?? Number(label);
 }
 
-// 只把小问“起始标记”当作小问边界：
-// - 必须位于句首/换行/句末标点之后（排除“回答（1）～（4）题”“见（1）中”这类引用）；
-// - 编号必须按 1,2,3… 递增（排除正文里重复出现的交叉引用和 (Ⅱ) 这类元素价态）。
-// 数学公式里的 $f(1)$、$a_n(2)$ 不能当小问编号：先算出 $...$ 区间，
-// 编号命中区间内一律跳过。否则宽松模式会把 "$f(x)$…$f(1)$\"的" 切成
-// 小问 Q1 = '"$的'（全库 2 题实测）。
+// 数学公式里的 $f(1)$、$a_n(2)$ 不能当小问编号。
 function mathRanges(text) {
   const ranges = [];
   let start = -1;
+  let delimiter = '';
   for (let i = 0; i < text.length; i += 1) {
     if (text[i] === '\\') { i += 1; continue; }
-    if (text[i] === '$') {
-      if (start < 0) start = i;
-      else { ranges.push([start, i]); start = -1; }
-    }
+    if (text[i] !== '$') continue;
+    const marker = text[i + 1] === '$' ? '$$' : '$';
+    if (start < 0) { start = i; delimiter = marker; }
+    else if (marker === delimiter) { ranges.push([start, i]); start = -1; }
+    i += marker.length - 1;
   }
   return ranges;
 }
 
-function findSubquestionMatches(text, { loose = false } = {}) {
-  const raw = [...String(text ?? '').matchAll(/[（(]\s*([1-9１-９]|[ⅠⅡⅢⅣ])\s*[）)]/g)];
-  const ranges = mathRanges(text);
-  const inMath = (idx) => ranges.some(([a, b]) => idx > a && idx < b);
-  const out = [];
-  let expected = 1;
-  for (const m of raw) {
-    if (inMath(m.index)) continue;
-    const label = m[1].replace(/[１-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-    const num = labelNumber(label);
-    const prev = text[m.index - 1] ?? '';
-    const prev2 = text.slice(Math.max(0, m.index - 2), m.index);
-    // 函数记号 f(1)、下标 a(2)、LaTeX 命令后紧跟的括号都不是小问起点。
-    if (/[A-Za-z0-9_$\\]/.test(prev)) continue;
-    // 题库字面占位符可跨图开启下一小问；普通方括号、Markdown 图片和转义不算。
-    const followsFigure = text.slice(Math.max(0, m.index - 3), m.index) === '[图]' && !['!', '\\'].includes(text[m.index - 4]);
-    const boundary = m.index === 0 || /[\s\n。；;：:？！]/.test(prev) || prev2 === '\\n' || followsFigure;
-    if (!boundary && !loose) continue;
-    if (num !== expected) continue;
-    out.push({ ...m, label });
-    expected += 1;
+function outsideMath(text, pattern, ranges) {
+  let range = 0;
+  return [...text.matchAll(pattern)].filter(({ index }) => {
+    while (ranges[range]?.[1] < index) range += 1;
+    return !ranges[range] || index < ranges[range][0];
+  });
+}
+
+const SUBQUESTION_ACTION = /(?:^|[，,：:])\s*(?:(?:请|试|再|据图|根据[上下]?图|结合[上下]?图|由图|定性|定量)\s*)*(?:求|计算(?!结果|过程)|证明|分析|判断|写出|指出|给出|说明(?!了)|解释|简述|画出|画图|作图|作出|绘制|标出|完成|设计|比较|选择|回答|填(?:写|入|出))/;
+
+function findSubquestionMatches(text, ranges, placeholders) {
+  const figureEnds = new Set(placeholders.map((m) => m.index + m[0].length));
+  const raw = outsideMath(text, /[（(]\s*([1-9１-９ⅠⅡⅢⅣ])\s*[）)]/g, ranges);
+  const candidates = raw.flatMap((m, i) => {
+    const before = text.slice(i ? raw[i - 1].index + raw[i - 1][0].length : 0, m.index);
+    const leading = before.trimEnd();
+    const end = m.index + m[0].length;
+    const right = text.slice(end, raw[i + 1]?.index).trimStart();
+    const strong = (!i && !leading) || /(?:[\r\n。；;：:？！?!]|\\n)[^\S\r\n]*$/.test(before);
+    const followsFigure = !strong && figureEnds.has(m.index - (before.length - leading.length));
+    // 函数、公式下标或转义括号不是小问；紧排编号可跟在作答空位后。
+    if (!strong && !before.endsWith('__') && /[A-Za-z0-9_$\\]$/.test(before)) return [];
+    // “见（2）中”“回答（1）～（4）题”“[图]（2）所示”都只是引用。
+    if (/^(?:的|所示|中的|中所|中[，,。；;：:]|[～~—–-]|题(?:$|[，,。；;：:\s]))/.test(right)) return [];
+    if (!strong && /(?:图|见|参考|参照|对照|根据|第|[～~—–-])$/.test(leading)) return [];
+    if (followsFigure && /^(?:[，,、]|中(?!和|点|心|间|线|央|性))/.test(right)) return [];
+    if (!strong && !followsFigure && /[\]】]$/.test(leading)) return [];
+    const label = asciiDigits(m[1]);
+    return [{ index: m.index, end, label, number: labelNumber(label), rank: strong ? 2 : followsFigure ? 1 : 0 }];
+  });
+
+  const matches = [];
+  let pending;
+  for (const [i, candidate] of candidates.entries()) {
+    // 只看紧跟编号的本问起始句，不能用下一问的作答动作或空位作证。
+    const opening = text.slice(candidate.end, candidates[i + 1]?.index).trimStart().split(/[。；;？！?!\r\n]/, 1)[0];
+    if (candidate.rank < 2 && !countBlanks(opening) && !SUBQUESTION_ACTION.test(opening)) continue;
+    if (pending && candidate.number === matches.length + 2) { matches.push(pending); pending = undefined; }
+    if (candidate.number !== matches.length + 1) continue;
+    // 同一序号优先信更强的边界，但不能越过下一连续小问去抢它的正文。
+    if (candidate.rank === 2) { matches.push(candidate); pending = undefined; }
+    else if (!pending || candidate.rank > pending.rank) pending = candidate;
   }
-  return out;
+  if (pending) matches.push(pending);
+  return matches;
 }
 
-// 严格模式（句首/换行/句末标点后）找不到任何小问时，才启用宽松模式：
-// 允许编号紧跟在汉字后（如表格行末“...提取物（1）据图分析...”），
-// 但仍要求编号从 1 开始连续递增，避免把“回答（1）～（4）题”这类引用当成小问。
-function findBestSubquestionMatches(text) {
-  const strict = findSubquestionMatches(text);
-  if (strict.length) return { matches: strict, loose: false };
-  const loose = findSubquestionMatches(text, { loose: true });
-  return { matches: loose, loose: loose.length > 0 };
-}
-
-function extractSubquestions(stem) {
-  return findBestSubquestionMatches(String(stem ?? '')).matches.map((m) => m.label);
-}
-
-function extractSubquestionDetails(stem) {
-  const text = String(stem ?? '');
-  const { matches, loose } = findBestSubquestionMatches(text);
+function extractSubquestionDetails(text, matches) {
   if (!matches.length) return [];
   // 小问编号之前的导语/步骤里也可能有下划线（如“步骤①……______端”，随后 Q1 追问“步骤①应置于哪端”）。
   // 这类前置空位默认归入 Q1，并单独记录 preamble_blanks，供输出时人工核对，避免出现“未归类 B 号”。
@@ -218,15 +221,74 @@ function extractSubquestionDetails(stem) {
   const preambleBlanks = countBlanks(preamble);
   return matches.map((m, i) => {
     const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
-    const body = text.slice(m.index + m[0].length, end).trim();
+    const body = text.slice(m.end, end).trim();
     return {
       label: m.label,
       text: body,
       blanks: countBlanks(body) + (i === 0 ? preambleBlanks : 0),
       preamble_blanks: i === 0 ? preambleBlanks : 0,
-      ...(loose ? { loose_boundary: true } : {}),
+      ...(m.rank === 0 ? { loose_boundary: true } : {}),
     };
   });
+}
+
+const FIGURE_CLAUSE_BREAK = /[，,。；;？！?!\r\n]/;
+const OPTION_REF_BEFORE = /(?:选项(?:[A-H](?:[、和及与][A-H])*)?|[A-H](?:项|选项))(?:分别)?(?:对应的?|所示的?|中的?|的|见|如|为|是)?$/i;
+const OPTION_REF_AFTER = /^(?:所示的?)?(?:分别)?(?:为|是|对应(?:于)?)?(?:各选项|备选项|选项|[A-H](?:项|选项))/i;
+
+function namedFigureReferences(text, ranges) {
+  const refs = outsideMath(text, /(?<!\\)图[^\S\r\n]*(?:([1-9１-９][0-9０-９]?)(?![0-9０-９])|[（(]\s*([1-9１-９][0-9０-９]?)\s*[）)])/g, ranges);
+  const groups = [];
+  let previousEnd = 0;
+  for (let i = 0; i < refs.length;) {
+    const start = refs[i].index;
+    let number = 0;
+    let end;
+    // 只在纯图号列表内共享限定语。每一处引用独立判断，不按相同图号全题消重。
+    do {
+      const m = refs[i++];
+      number = Math.max(number, Number(asciiDigits(m[1] ?? m[2])));
+      end = m.index + m[0].length;
+    } while (refs[i] && /^\s*(?:[、和及与或至~～—–-]|以及)\s*$/.test(text.slice(end, refs[i].index)));
+    const before = text.slice(previousEnd, start).split(FIGURE_CLAUSE_BREAK).at(-1).replace(/\s/g, '');
+    const after = text.slice(end, refs[i]?.index).split(FIGURE_CLAUSE_BREAK, 1)[0].replace(/\s/g, '');
+    previousEnd = end;
+    const option = OPTION_REF_BEFORE.test(before) || OPTION_REF_AFTER.test(after);
+    const stem = /(?:题干|题面|题设)(?:中的?|给出的?|的)?$/.test(before) || /^(?:所示的|为|是)(?:题干|题面|题设)/.test(after);
+    const given = /(?:如|由|据|根据)$/.test(before) && /^(?:所示|可知|中)/.test(after);
+    groups.push({ number, role: option && stem ? 'unknown' : option ? 'option' : stem || given ? 'stem' : 'unknown' });
+  }
+  return groups;
+}
+
+function figureWarnings(stem, ranges, placeholderCount, stemCount, optionCount) {
+  const refs = namedFigureReferences(stem, ranges);
+  const stemRef = refs.reduce((n, ref) => ref.role === 'stem' || (ref.role === 'unknown' && !optionCount) ? Math.max(n, ref.number) : n, 0);
+  const optionRef = refs.some(({ role }) => role === 'option');
+  const missingStem = !stemCount && (placeholderCount || stemRef);
+  const warnings = [];
+  if (missingStem) {
+    warnings.push(placeholderCount
+      ? `题干有 ${placeholderCount} 处图位，但未找到题干图片路径`
+      : `题面提到图${stemRef}，但未找到独立的题干图路径；请核对题源（待核实）`);
+  }
+  if (optionRef && !optionCount && !stemCount) warnings.push('题面引用选项图，但未找到选项图片路径；请核对题源（待核实）');
+
+  // 数量差异只能提示核对面板，不证明图件缺失或归属正确。
+  let review;
+  if (stemCount && placeholderCount && stemCount !== placeholderCount) {
+    review = `题干有 ${placeholderCount} 处图位，引用 ${stemCount} 个文件；先按图内标注核对，不凭数量判断缺图`;
+  } else if (stemCount && stemRef > stemCount) {
+    review = `题面引用到图${stemRef}，题干引用 ${stemCount} 个文件；先按图内标注核对，不凭数量判断缺图`;
+  } else if (optionRef && !optionCount && stemCount) {
+    review = '题面引用选项图，但只有顶层图件；请核对归属，不按图号分配';
+  } else if (!missingStem && optionCount && (refs.some(({ role }) => role === 'unknown') || (optionRef && stemRef))) {
+    review = '题面图号可能涉及题干与选项；请按图内标注核对面板和归属，不按图号分配';
+  } else if (stemCount && !placeholderCount) {
+    review = '题干有图件但没有 [图] 占位；请按图内标注核对位置和归属';
+  }
+  if (review) warnings.push(`待核对图中面板与占位：${review}`);
+  return warnings;
 }
 
 export function normalizeQuestion(q, options = {}) {
@@ -237,6 +299,8 @@ export function normalizeQuestion(q, options = {}) {
   const warnings = [];
   const notes = [];
   const stem = String(q.stem ?? '').trim();
+  const ranges = mathRanges(stem);
+  const placeholders = outsideMath(stem, /(?<![!\\])(?:\[图\]|【图】|\[image\]|\[img\])/gi, ranges);
   const type = String(q.type ?? '').trim();
   const parsed = parseOptions(q.options);
   const kind = classifyType(type, stem, parsed.options);
@@ -268,36 +332,18 @@ export function normalizeQuestion(q, options = {}) {
   if (!isChoice && parsed.options.length) warnings.push('非选择题含 options 字段；多为某一小问的选项，不能当作整题选项');
   if (parsed.format === 'unknown') warnings.push('options 字段格式无法识别');
   if (parsed.options.length > 8) warnings.push(`选项 ${parsed.options.length} 个，超过常规 4 个；请确认是否为多小问选项`);
-  const placeholderCount = countPlaceholders(stem);
-  if (placeholderCount > 0 && stemImagesRaw.length === 0 && optionImagePaths.length === 0) {
-    warnings.push(`题干有 ${placeholderCount} 处图位，但未找到图片路径`);
-  }
-  if (stemImagesRaw.length && placeholderCount && stemImagesRaw.length !== placeholderCount) {
-    warnings.push(`待核对图中面板与占位：题干有 ${placeholderCount} 处图位，引用 ${stemImagesRaw.length} 个文件；先按图内标注核对，不凭数量判断缺图`);
-  }
-  // 题面按“图1/图2…”指名引用，但图件数不足：多为一张合图内含多面板，需人工核对分区。
-  const namedFigRefs = [...stem.matchAll(/图\s*([1-9]\d?)/g)].map((m) => Number(m[1]));
-  if (namedFigRefs.length) {
-    const maxRef = Math.max(...namedFigRefs);
-    if (!stemImagesRaw.length) {
-      warnings.push(`题面提到图${maxRef}，但未找到独立的题干图路径；请核对题源（待核实）`);
-    } else if (maxRef > stemImagesRaw.length && !(placeholderCount && stemImagesRaw.length !== placeholderCount)) {
-      warnings.push(`待核对图中面板与占位：题面引用到图${maxRef}，题干引用 ${stemImagesRaw.length} 个文件；先按图内标注核对，不凭数量判断缺图`);
-    }
-  }
+  warnings.push(...figureWarnings(stem, ranges, placeholders.length, stemImagesRaw.length, optionImagePaths.length));
   // 末尾“已含空位的完整句 + 又一个孤立下划线”：多为题库残留标记，不是新作答点。
   if (/_{2,}[^。\n]{0,16}。\s*_{2,}\s*[。；;]?\s*$/.test(stem)) {
     warnings.push('疑似残留空位：最后一个下划线前是已含空位的完整句，且其后无设问；请核对是否应删除（待核实）');
-  }
-  if (stemImagesRaw.length && !placeholderCount && !warnings.some((w) => w.startsWith('待核对图中面板与占位：'))) {
-    warnings.push('待核对图中面板与占位：题干有图件但没有 [图] 占位；请按图内标注核对位置和归属');
   }
   for (const f of figures) {
     if (!f.absolutePath) warnings.push(`图片路径未获宿主 publicRoot 范围授权（待核实）：${f.id}`);
     else if (!publicImageExists(f.absolutePath, publicRoot)) warnings.push(`图片文件不存在或为未授权符号链接：${f.absolutePath}`);
   }
-  const subquestions = extractSubquestions(stem);
-  const subquestionDetails = extractSubquestionDetails(stem);
+  const matches = findSubquestionMatches(stem, ranges, placeholders);
+  const subquestions = matches.map(({ label }) => label);
+  const subquestionDetails = extractSubquestionDetails(stem, matches);
   // 残留空位不计入作答点：最后一个孤立下划线前已是含空位的完整句。
   const strayBlankDetected = /_{2,}[^。\n]{0,16}。\s*_{2,}\s*[。；;]?\s*$/.test(stem);
   if (strayBlankDetected) {

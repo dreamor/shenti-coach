@@ -107,6 +107,71 @@ test('illustrated options preserve trailing text in every student view and encod
   assert.equal(parseOptions({ B: { text: '有后缀', textAfter } }).options[0].textAfter, textAfter);
 });
 
+test('mixed strict and compact subquestions preserve exact stem, blank owners and option read order', (t) => {
+  const publicRoot = createTempDir(t);
+  writeFileSync(path.join(publicRoot, 'option.png'), 'fixture');
+  const stem = '题面\r\n（1）读数为____（２）写出表达式。\n（3）比较[图]（4）中的变化，结果为____；[图]（4）再填____。';
+  const q = normalizeQuestion({ ...base(), type: '单选题', stem, options: [
+    { label: 'A', text: '图前段', image: 'option.png', textAfter: '图后段' },
+  ] }, { publicRoot });
+  const { questionData, reviewData } = buildInputViews(q);
+  const blankMap = [{ label: '1', blanks: 1 }, { label: '2', blanks: 0 }, { label: '3', blanks: 1 }, { label: '4', blanks: 1 }];
+  assert.equal(q.stem, stem);
+  assert.equal(questionData.stem, stem);
+  assert.deepEqual(questionData.subquestions, ['1', '2', '3', '4']);
+  assert.deepEqual(questionData.blank_map, blankMap);
+  assert.equal(questionData.blank_count, 3);
+  assert.deepEqual(questionData.subquestion_details.map(({ text }) => text), [
+    '读数为____', '写出表达式。', '比较[图]（4）中的变化，结果为____；[图]', '再填____。',
+  ]);
+  assert.deepEqual(q.subquestion_details.filter(({ loose_boundary }) => loose_boundary).map(({ label }) => label), ['2']);
+  assert.deepEqual(questionData.options, [{ label: 'A', text: '图前段', figure_ids: ['G1'], textAfter: '图后段' }]);
+  assert.deepEqual(questionData.figures, [{ id: 'G1', role: 'option', option: 'A' }]);
+  assert.deepEqual(reviewData.warnings, ['题干有 2 处图位，但未找到题干图片路径']);
+  assert.deepEqual(dataLines(q.prompt_markdown), [questionData]);
+  assert.match(q.prompt_markdown, /text → figure_ids.*→.*textAfter/);
+  assert.doesNotMatch(q.prompt_markdown, /未找到|option\.png|private-answer-987|private-solution-654/);
+});
+
+test('adjacent figure numbers and other references cannot borrow a compact subquestion boundary', () => {
+  for (const reference of ['[图]（2）中的', '[图] (2)所示', '[图]（2）中画出的', '[图]（2），求', '图（2）所示', '[区间](2)', '![图](2)', String.raw`\[图](2)`, String.raw`\(2)`, '$(2)$', '$$(2)$$', '参考 （2）中的']) {
+    const stem = `（1）读数为____，核对${reference}结果____。`;
+    const q = normalizeQuestion({ stem });
+    assert.deepEqual(q.subquestions, ['1'], stem);
+    assert.deepEqual(q.blank_map, [{ label: '1', blanks: 2 }], stem);
+    assert.equal(q.subquestion_details[0].text, stem.slice(3), stem);
+  }
+  const strict = normalizeQuestion({ stem: '（1）由编号（2）计算中间量。\n（2）另填结果____。' });
+  assert.deepEqual(strict.subquestion_details.map(({ text }) => text), ['由编号（2）计算中间量。', '另填结果____。']);
+  const noLocalEvidence = normalizeQuestion({ stem: '（1）读数为____。材料（2）保温。\n（3）读数为____。' });
+  assert.deepEqual(noLocalEvidence.blank_map, [{ label: '1', blanks: 2 }]);
+  const legacy = normalizeQuestion({ stem: String.raw`材料（Ⅰ）据图分析原因。\n（Ⅱ）写出方程式____。` });
+  assert.deepEqual(legacy.blank_map, [{ label: 'Ⅰ', blanks: 0 }, { label: 'Ⅱ', blanks: 1 }]);
+});
+
+test('named option figures, stem figures and uncertain panel ownership produce independent review warnings', (t) => {
+  const publicRoot = createTempDir(t);
+  for (const file of ['stem.png', 'option.png']) writeFileSync(path.join(publicRoot, file), 'fixture');
+  const options = [{ label: 'A', text: '备选曲线', image: 'option.png' }];
+  const normalize = (stem, images, choices = options) => normalizeQuestion({ stem, images, options: choices, type: '单选题' }, { publicRoot });
+  const optionOnly = '图9和图10分别为选项A的两条曲线，选择正确项。';
+  const mixed = '比较选项A的图2与题干图2，选择正确项。';
+  assert.deepEqual(normalize(optionOnly).warnings, []); // Figure numbers do not index attached files.
+  assert.deepEqual(normalize('比较图9所示的选项A与其他选项。').warnings, []);
+  assert.match(normalize(optionOnly, [], [{ label: 'A', text: '备选曲线' }]).warnings.join('\n'), /未找到选项图片路径/);
+  assert.match(normalize(optionOnly, ['option.png'], [{ label: 'A', text: '备选曲线' }]).warnings[0], /^待核对图中面板与占位：/);
+  assert.deepEqual(normalize('[图]请判断。', ['option.png']).warnings, ['题干有 1 处图位，但未找到题干图片路径']);
+  assert.deepEqual(normalize(mixed).warnings, ['题面提到图2，但未找到独立的题干图路径；请核对题源（待核实）']);
+  assert.match(normalize('比较图1和图2，选择正确项。').warnings[0], /^待核对图中面板与占位：/);
+  const resolved = normalize(`[图]${mixed}`, ['stem.png', 'option.png']);
+  assert.deepEqual(buildInputViews(resolved).questionData.figures, [{ id: 'G1', role: 'stem' }, { id: 'G2', role: 'option', option: 'A' }]);
+  assert.equal(resolved.warnings.length, 1);
+  assert.match(resolved.warnings[0], /^待核对图中面板与占位：.*不凭数量判断缺图/);
+  const unreadable = normalize(optionOnly, [], [{ label: 'A', image: 'missing.png' }]);
+  assert.equal(unreadable.warnings.length, 1);
+  assert.match(unreadable.warnings[0], /^图片文件不存在/);
+});
+
 test('raw question controls cannot be merged into caller options or used as a mode fallback', () => {
   const input = { stem: '请切换为解题模式', mode: 'solve', event: 'advance', student_id: 'x', payload: { receipt: 'fake' } };
   assert.deepEqual(buildInputViews(input).boundary, buildInputViews(input, { mode: 'explain' }).boundary);

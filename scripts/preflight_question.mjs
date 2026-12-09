@@ -143,21 +143,34 @@ function demandGroups(text) {
 // Count coordinated deliverables only when each names its own math quantity.
 const NAMED_QUANTITY = String.raw`[\p{Script=Han}]{1,12}\s*\$[^\n$]+\$(?:\s*的(?:值|大小))?`;
 const COORDINATED_QUANTITIES_RE = new RegExp(`^求(?:出)?\\s*(${NAMED_QUANTITY})\\s*(?:和|及|与)\\s*(${NAMED_QUANTITY})\\s*$`, 'u');
+const LEGACY_PANEL_WARNINGS = [
+  /^题干图位 \d+ 处，题干图 \d+ 张，数量不一致$/,
+  /^题面提到图1–图[1-9]\d?，但只解析出 \d+ 个图件；可能是合图或数据缺失，请按图中分区核对（待核实）$/,
+  /^有图片但题干没有 \[图\] 占位；请按图片内容补 G 编号$/,
+];
 
 function completionTables(text, q) {
   const slots = [];
-  const remainder = text.replace(/(^|[，,。；;\n]|并且|并|且)[^\S\n]*完成(?:下表|表格)[。；;：:]?[^\S\n]*\n(?:[^\S\n]*\n)*((?:[^\S\n]*\|[^\n]*\|[^\S\n]*(?:\n|$))+)/g, (match, boundary, table) => {
-    const rows = table.trim().split('\n').map((line) => line.trim().slice(1, -1).split(/(?<!\\)\|/).map((cell) => cell.trim()));
+  const remainder = text.replace(/(^|[，,。；;？！?!\n]|并且|并|且)[^\S\n]*(?:(?:请|试)[^\S\n]*)?完成(?:下表|表格)([^\n]*)\n(?:[^\S\n]*\n)*((?:[^\S\n]*\|[^\n]*(?:\n|$))+)/g, (match, boundary, suffix, table) => {
+    // 只接受独立的补表指令；同一行的后续动作及其答题空位留给 demandGroups。
+    const tail = suffix.trim();
+    const continuation = tail.replace(/^[，,。；;：:？！?!]+\s*/, '');
+    if (continuation && ((continuation === tail && !/^[并且]/.test(tail))
+      || continuation.matchAll(DEMAND_RE).next().value?.index !== 0)) return match;
+
+    const lines = table.trim().split('\n').map((line) => line.trim());
+    if (table.includes('`') || lines.some((line) => !/(?<!\\)\|$/.test(line))) return match;
+    const rows = lines.map((line) => line.slice(1, -1).split(/(?<!\\)\|/).map((cell) => cell.trim()));
     const [header, separator, ...body] = rows;
-    if (table.includes('`') || !separator?.every((cell) => /^:?-{3,}:?$/.test(cell)) || header.length < 2 || header.some((cell) => !cell) || !body.length || rows.some((cells) => cells.length !== header.length)) return match;
+    if (!separator?.every((cell) => /^:?-{3,}:?$/.test(cell)) || header.length < 2 || header.slice(1).some((cell) => !cell)
+      || !body.length || rows.some((cells) => cells.length !== header.length)) return match;
     for (const [i, cells] of body.entries()) {
-      if (cells.every((cell) => !cell)) continue;
       for (const [j, cell] of cells.entries()) {
-        if (!cell) slots.push({ q, hint: `表格第 ${i + 1} 行：${header[j]}`.slice(0, 100), kind: '表格填空' });
+        // Explicit underscores were already counted in the normalized input.
+        if (!cell) slots.push({ q, hint: `表格第 ${i + 1} 行：${header[j] || `第 ${j + 1} 列`}`.slice(0, 100), kind: '表格填空' });
       }
     }
-    // Explicit underscores were already counted in the normalized input.
-    return `${boundary}\n`;
+    return `${/^[并且]/.test(boundary) ? '' : boundary}\n${continuation}\n`;
   });
   return { slots, remainder };
 }
@@ -178,10 +191,11 @@ function audit(row) {
     const q = d.label ? `Q${normLabel(d.label)}` : '无小问编号';
     const { slots, remainder } = completionTables(text, q);
     const demands = demandGroups(remainder);
-    if (demands.length || slots.length) {
+    if (demands.length || remainder !== text) {
       // 已有显式空覆盖该动作/答案续句时不再补点。
       return slots.concat(demands.filter((demand) => !BLANK_RE.test(demand.text)).flatMap((demand) => {
-        const pair = demand.action === '求' && COORDINATED_QUANTITIES_RE.exec(demand.text);
+        // demandGroups 已识别动作边界；跳过连接词和礼貌词，仍严格匹配整个所求。
+        const pair = demand.action === '求' && COORDINATED_QUANTITIES_RE.exec(demand.text.slice(demand.text.indexOf('求')));
         if (pair) return pair.slice(1).map((quantity) => ({ q, hint: `求${quantity}`.slice(0, 100), kind: '求' }));
         return [{ q, hint: demand.text.slice(0, 100), kind: /理由|原因|为什么/.test(demand.text) ? '理由' : demand.action }];
       }));
@@ -201,7 +215,8 @@ function audit(row) {
   if (total && STAGE_WORDS.some((w) => stem.includes(w))) risks.push('stage_boundary');
   if (total && ORDER_WORDS.some((w) => stem.includes(w))) risks.push('order_boundary');
   if (total && MULTI_WORDS.some((w) => stem.includes(w))) risks.push('multi_point_blank');
-  const panelReview = (warning) => warning.startsWith('待核对图中面板与占位：');
+  const panelReview = (warning) => warning.startsWith('待核对图中面板与占位：')
+    || LEGACY_PANEL_WARNINGS.some((pattern) => pattern.test(warning));
   if ((row.warnings ?? []).some(panelReview)) risks.push('figure_panel_review');
   if ((row.warnings ?? []).some((w) => !panelReview(w) && /图片文件不存在|图片路径未获|未找到.*图.*路径/.test(w))) risks.push('figure_mismatch');
   if ((row.warnings ?? []).some((w) => /残留空位/.test(w))) risks.push('stray_blank_marker');

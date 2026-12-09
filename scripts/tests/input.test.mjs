@@ -140,21 +140,24 @@ test('normalization preserves stem/option image ownership and continuous G numbe
   assert.deepEqual(normalized.warnings, []);
 });
 
-function preflight(t, questions, files = []) {
-  const dir = createTempDir(t);
-  for (const file of files) writeFileSync(path.join(dir, file), 'file fixture');
+function auditNormalized(dir, rows) {
   const input = path.join(dir, 'normalized.jsonl');
   const output = path.join(dir, 'audit.jsonl');
   const summary = path.join(dir, 'summary.json');
-  const rows = questions.map((q, i) => normalizeQuestion({
-    subject: '数学', region: '测试', year: 2026, seq: i + 1, type: '解答题', ...q,
-  }, { publicRoot: dir }));
   writeFileSync(input, rows.map((row) => JSON.stringify(row)).join('\n') + '\n');
   const result = runScript('preflight_question.mjs', [input, '--jsonl-out', output, '--summary-out', summary]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  const audited = readFileSync(output, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
-  assert.equal(JSON.parse(readFileSync(summary, 'utf8')).total, questions.length);
-  return { rows, audited };
+  assert.equal(JSON.parse(readFileSync(summary, 'utf8')).total, rows.length);
+  return readFileSync(output, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+}
+
+function preflight(t, questions, files = []) {
+  const dir = createTempDir(t);
+  for (const file of files) writeFileSync(path.join(dir, file), 'file fixture');
+  const rows = questions.map((q, i) => normalizeQuestion({
+    subject: '数学', region: '测试', year: 2026, seq: i + 1, type: '解答题', ...q,
+  }, { publicRoot: dir }));
+  return { rows, audited: auditNormalized(dir, rows) };
 }
 
 test('a figure placeholder immediately before a subquestion preserves source text and answer ownership', (t) => {
@@ -182,6 +185,25 @@ test('only the literal figure placeholder extends the strict subquestion boundar
   }
   const stem = '（1）观察[图]（3）作图。';
   assert.deepEqual(normalizeQuestion({ stem }).subquestions, ['1']);
+});
+
+test('preflight keeps mixed inline subquestions and leaves a panel reference in its own question', (t) => {
+  const stems = [
+    '电路如[图]（1）计算电流____安（2）求电压____伏。\n（3）说明理由。',
+    '电路如[图]（1）计算电流____安。\n（2）求电压____伏。\n（3）说明理由。',
+    '（1）见[图]（2）中的曲线，记录____。\n（2）写出结论____。',
+  ];
+  const { rows, audited } = preflight(t, stems.map((stem) => ({ stem, images: ['/diagram.png'] })), ['diagram.png']);
+  for (const [i, row] of audited.entries()) {
+    const expected = i < 2 ? [1, 1, 0] : [1, 1];
+    assert.equal(rows[i].stem, stems[i]);
+    assert.deepEqual(row.blank_map.map(({ label, blanks }) => [label, blanks]), expected.map((blanks, n) => [String(n + 1), blanks]));
+    assert.deepEqual(row.blank_matrix.map(({ q }) => q), ['Q1', 'Q2']);
+    assert.deepEqual(row.implicit_answer_slots.map(({ q }) => q), i < 2 ? ['Q3'] : []);
+    assert.equal(row.answer_slots, expected.length);
+  }
+  assert.equal(rows[2].subquestion_details[0].text, '见[图]（2）中的曲线，记录____。');
+  assert.equal(rows[2].subquestion_details[1].text, '写出结论____。');
 });
 
 for (const [stem, expectedBlanks, expectedSlots] of [
@@ -268,9 +290,24 @@ test('preflight separates a pair of named outputs but not a combined expression 
     { stem: '（1）求 $a$ 和 $b$ 的和。' },
     { stem: '已知质量 $m$ 和速度 $v$，求动能 $E$。' },
     { stem: '求临界值 $c$ 和误诊率 $q(c)$：____、____。' },
+    { stem: '（1）请 求出临界值 $c$ 和误诊率 $q(c)$。' },
+    { stem: '（1）写出关系，并求临界值 $c$ 和误诊率 $q(c)$。' },
+    { stem: '（1）写出关系且请 求临界值 $c$ 和误诊率 $q(c)$。' },
+    { stem: '（1）写出关系并且请计算该式，且求数值 $a$ 和数值 $b$ 的和。' },
+    { stem: '（1）写出关系，并且请 求数值 $a$ 和数值 $b$ 之和。' },
   ]);
-  assert.deepEqual(audited.map(({ answer_slots }) => answer_slots), [4, 1, 1, 2]);
+  assert.deepEqual(audited.map(({ answer_slots }) => answer_slots), [4, 1, 1, 2, 2, 3, 3, 3, 2]);
   assert.deepEqual(audited[0].implicit_answer_slots.map(({ q }) => q), ['Q1', 'Q1', 'Q2', 'Q2']);
+  for (const row of audited.slice(4, 7)) {
+    assert.equal(row.subquestions, 1);
+    assert.deepEqual(row.implicit_answer_slots.slice(-2), [
+      { q: 'Q1', hint: '求临界值 $c$', kind: '求' },
+      { q: 'Q1', hint: '求误诊率 $q(c)$', kind: '求' },
+    ]);
+  }
+  for (const row of audited.slice(7)) {
+    assert.equal(row.implicit_answer_slots.filter(({ kind }) => kind === '求').length, 1);
+  }
 });
 
 test('preflight counts empty cells only in a requested completion table', (t) => {
@@ -299,6 +336,81 @@ test('figure panel review is distinct from missing stem images, including option
   assert.deepEqual(audited.map(({ risks }) => risks.includes('figure_mismatch')), [false, false, true]);
   assert.match(rows[0].warnings[0], /不凭数量判断缺图/);
   assert.equal(rows[1].warnings.length, 1);
+});
+
+test('preflight reports missing stem figures separately from explicit option figures', (t) => {
+  const options = [
+    { text: '甲', image: '/a.png' }, { text: '乙', image: '/b.png' }, '丙', '丁',
+  ];
+  const stems = [
+    '观察[图]中的电路，选择正确的接法。',
+    '选项中的图1、图2，哪一幅表示匀速运动？',
+    '如图1所示，选择选项中的图1、图2所示接法。',
+  ];
+  const { rows, audited } = preflight(t, [
+    ...stems.map((stem) => ({ stem, type: '单项选择题', options })),
+    { stem: stems[2], type: '单项选择题', options, images: ['/stem.png'] },
+  ], ['a.png', 'b.png', 'stem.png']);
+  assert.deepEqual(audited.map(({ risks }) => risks.includes('figure_mismatch')), [true, false, true, false]);
+  assert.deepEqual(rows.map(({ figures }) => figures.map(({ role }) => role)), [
+    ['option', 'option'], ['option', 'option'], ['option', 'option'], ['stem', 'option', 'option'],
+  ]);
+});
+
+test('preflight counts empty body cells and preserves same-line completion follow-ups', (t) => {
+  const table = '| | 理论值 | 实测值 |\n|---|:---:|---:|\n| 甲 | ____ | |\n| | | |\n| 乙 | 已知 | 已知 |';
+  const fixtures = [
+    { request: '请完成下表并说明理由。', blanks: 1 },
+    { request: '试 完成表格，且请说明理由：____。', blanks: 2 },
+    { request: '说明理由并请完成下表：', blanks: 1 },
+    { request: '请完成下表，说明理由，答：____。', blanks: 2 },
+  ].map(({ request, blanks }) => ({ stem: `（1）${request}\n\n${table}`, blanks }));
+  const { rows, audited } = preflight(t, fixtures.map(({ stem }) => ({ stem, answer: '核对答案' })));
+  const cellSlots = ['表格第 1 行：实测值', '表格第 2 行：第 1 列', '表格第 2 行：理论值', '表格第 2 行：实测值'];
+  for (const [i, { stem, blanks }] of fixtures.entries()) {
+    const row = audited[i];
+    assert.equal(rows[i].stem, stem);
+    assert.equal(rows[i].subquestion_details[0].text, stem.slice(3));
+    assert.equal(row.subquestions, 1);
+    assert.deepEqual(row.blank_map, [{ label: '1', blanks }]);
+    assert.equal(row.blanks, blanks);
+    assert.equal(row.answer_slots, 6);
+    assert.deepEqual(row.implicit_answer_slots.filter(({ kind }) => kind === '表格填空').map(({ hint }) => hint), cellSlots);
+    assert.deepEqual(row.implicit_answer_slots.filter(({ kind }) => kind !== '表格填空').map(({ kind }) => kind), blanks === 1 ? ['理由'] : []);
+    assert.ok(row.implicit_answer_slots.every(({ q }) => q === 'Q1'));
+  }
+});
+
+test('preflight does not invent empty cells for unrequested or malformed tables', (t) => {
+  const table = '| | 理论值 | 实测值 |\n|---|---|---|\n| 甲 | 已知 | |\n| | | |';
+  const { audited } = preflight(t, [
+    { stem: `（1）已知下表，说明理由。\n${table}` },
+    { stem: `（1）请完成下表。\n${table.replace('| | 理论值 | 实测值 |', '| | | 实测值 |')}` },
+    { stem: `（1）试完成下表。\n${table}\n| 乙 | 已知 | 已知` },
+    { stem: '（1）请完成下表。\n| | 理论值 |\n|---|---|\n| 甲 | 已知 |' },
+  ]);
+  assert.deepEqual(audited.map(({ answer_slots }) => answer_slots), [1, 1, 1, 0]);
+  assert.deepEqual(audited.map(({ implicit_answer_slots }) => implicit_answer_slots.map(({ kind }) => kind)), [['理由'], ['完成'], ['完成'], []]);
+});
+
+test('preflight classifies archived panel warnings without masking per-file warnings', (t) => {
+  const legacyPanel = '题面提到图1–图2，但只解析出 1 个图件；可能是合图或数据缺失，请按图中分区核对（待核实）';
+  const dir = createTempDir(t);
+  const normalized = normalizeQuestion({ stem: '[图]如图1所示，请在图2中画出曲线。', images: ['/missing.png'] }, { publicRoot: dir });
+  const missing = normalized.warnings.find((warning) => warning.startsWith('图片文件不存在'));
+  assert.ok(missing);
+  const variants = [
+    [legacyPanel],
+    ['题干图位 2 处，题干图 1 张，数量不一致'],
+    ['有图片但题干没有 [图] 占位；请按图片内容补 G 编号'],
+    [legacyPanel, missing],
+    [missing],
+  ];
+  const audited = auditNormalized(dir, variants.map((warnings, i) => ({ ...normalized, seq: i + 1, warnings })));
+  assert.deepEqual(audited.map(({ risks }) => risks.filter((risk) => risk.startsWith('figure_'))), [
+    ['figure_panel_review'], ['figure_panel_review'], ['figure_panel_review'], ['figure_panel_review', 'figure_mismatch'], ['figure_mismatch'],
+  ]);
+  assert.deepEqual(audited.map(({ warnings }) => warnings), variants);
 });
 
 test('official answer segmentation never dictates question-side slot counts', (t) => {
