@@ -929,3 +929,104 @@ test('W7 PDF text-layer reverification annotations and ledger are in place', () 
     /微生物的培养技术及应用/, /干净文字层全册级/,
   ]);
 });
+
+// v2.5.9 evaluation follow-ups: three generalization rules (motion nature
+// before narration, magnitude compatibility re-check, emphasis serving the
+// asked judgment). Text/structure guards only; science review remains
+// pending-human-review and these PASSes are not teaching verdicts.
+
+test('motion nature is classified by initial velocity versus net force before segment narration', () => {
+  const rule = paragraph(physics, '- 平抛/类平抛');
+  has(rule, [
+    /核对初速度方向及恒定合力/, /合速度须按分量合成/,
+    /分段描述运动前先核该段初速度与合力的方向/,
+    /垂直时为类平抛式曲线运动且速率增大（恒力做正功）/,
+    /共线时同向加速、反向才减速/,
+    /不得凭“返回\/折返\/回到”字样断减速或一维往返/,
+    /变力或曲线运动须按实际分量判断/,
+  ]);
+  assert.doesNotMatch(rule, /(?:返回|折返|回到)[^。；]*(?:即|一定|必然)减速/);
+  const quick = paragraph(checklist, '- 运动性质：');
+  has(quick, [
+    /分段描述前先核该段初速度与合力方向/,
+    /垂直→类平抛式曲线且速率增大（恒力做正功）/,
+    /共线同向加速、反向才减速/,
+    /不凭“返回\/折返\/回到”字样断减速或一维往返/,
+    /变力\/曲线按实际分量/,
+  ]);
+  assert.doesNotMatch(quick, /(?:返回|折返|回到)[^。；]*(?:即|一定|必然)减速/);
+});
+
+test('magnitude incompatibility is flagged for verification instead of silently picking or editing data', () => {
+  const rule = paragraph(playbooks, '6. 结果回检');
+  has(rule, [
+    /量纲、数量级、范围、端点、正负、是否满足题设状态/,
+    /按题面数据估算与选项或常识数量级明显不相容/,
+    /标“题面数据或转录待核实”/,
+    /不静默择一、不擅改题面数值/,
+  ]);
+  assert.doesNotMatch(rule, /(?:按|凭)常识(?:直接)?(?:修正|改写|替换)题面数/);
+  const quick = paragraph(checklist, '- 是否检查量纲、数量级');
+  const audit = section(checklist, '17. 计算题是否列了已知量', '18. 缺失公式');
+  for (const text of [quick, audit]) {
+    has(text, [/数量级明显不相容时标“题面数据或转录待核实”/, /不静默择一、不擅改数/]);
+    assert.doesNotMatch(text, /(?:按|凭)常识(?:直接)?(?:修正|改写|替换)题面数/);
+  }
+});
+
+test('emphasis labels serve the asked judgment and never veto an option by general reminder', () => {
+  const skillDoc = read('SKILL.md');
+  const rule7 = section(skillDoc, '7. **内部核对，外部给教学依据**', '8. **完整分析按需展开**');
+  has(rule7, [
+    /立“关键条件\/最大陷阱”等强调前，先核对该强调是否与任一选项的合法判断冲突/,
+    /一般性提醒不得升格为否定某选项的决定性依据/,
+    /选择题提示按逐项可区分的验证方向给出/,
+  ]);
+  assert.doesNotMatch(rule7, /一般性提醒可(?:作为|直接)否定[^。；]*依据/);
+  const key = paragraph(checklist, '- 关键条件：');
+  has(key, [
+    /原词或位置具体改变了哪一个判断/,
+    /立“关键\/最大陷阱”前核对该强调是否与任一选项的合法判断冲突/,
+    /一般性提醒不得升格为否定某选项的决定性依据/,
+  ]);
+  assert.doesNotMatch(key, /一般性提醒可(?:作为|直接)否定[^。；]*依据/);
+});
+
+// v2.5.9 supplement-test follow-ups (eco-03 over-scaffolding, lab-03
+// proposition synonym leak). Text guards only; not teaching verdicts.
+
+test('mark-recapture premise violations leave the correction decision to the student', () => {
+  const rule = paragraph(biology, '- “标记重捕法与样方法”');
+  has(rule, [
+    /M 为首次标记并放回数/,
+    /若题面明示标记个体死亡、标记脱落等破坏前提的情形/,
+    /先核估算式适用性与 M 的含义/,
+    /把是否修正、如何修正的判断留给学生/,
+    /不直接给出修正后的代入/,
+    /不把 M 悄悄改定义为“存活标记数”/,
+  ]);
+  const skillDoc = read('SKILL.md');
+  const rule6 = section(skillDoc, '6. **答案不靠换词隐藏**', '7. **内部核对，外部给教学依据**');
+  has(rule6, [
+    /留给学生的最后一步必须含真实推理或核对/,
+    /构成题目唯一审题判断的修正或取舍/,
+    /同样属于学生的最后一步，不代做/,
+  ]);
+});
+
+test('option restating a textbook proposition gets judgment dimensions, not the proposition itself', () => {
+  const isolation = read('references/answer-isolation.md');
+  const bullet = paragraph(isolation, '- **选项本身是教材命题/定律时**');
+  has(bullet, [
+    /核对提示只给判断维度/,
+    /不复述该命题的原式或原句作为依据/,
+    /核对退化为逐字匹配，属同义泄题/,
+    /不写出该等式本身/,
+  ]);
+  const choice = paragraph(playbooks, '2. 讲解模式逐项写');
+  has(choice, [
+    /选项本身是教材命题\/定律时，验证方向只给判断维度/,
+    /不复述命题原式\/原句/,
+    /answer-isolation\.md/,
+  ]);
+});
