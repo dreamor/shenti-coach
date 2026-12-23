@@ -191,3 +191,16 @@ test('new teaching stages do not invent legacy state events or platform requirem
     assert.match(text, /(?:工具仅自愿适配|旧工具自愿适配)/);
   }
 });
+
+test('v2.5.10 single-step review removes actual continuations without keyword-only rejection', () => {
+  const modes = docs.get('references/modes-and-input.md');
+  assert.match(modes, /引导输出自检.*当前一步/s);
+  assert.match(modes, /后续步骤、给了后续作答指令.*具体数值、选项、结论及同义答案路径/s);
+  assert.match(modes, /删去或重写，只保留当前一步并等待学生回复/);
+  assert.match(modes, /不要机械按“第二步”等字样拦截/);
+  assert.match(modes, /本轮不进入第二步/);
+  assert.match(modes, /不能替代宿主的训练状态、阶段边界或输出校验/);
+  assert.match(modes, /显式完整解答请求另按解题模式处理/);
+  const skill = docs.get('SKILL.md');
+  assert.match(skill, /训练模式每次只输出当前阶段，且每轮只给当前一步.*后续步骤、后续作答指令及答案路径.*等待学生回复/s);
+});

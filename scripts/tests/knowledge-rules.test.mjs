@@ -1030,3 +1030,49 @@ test('option restating a textbook proposition gets judgment dimensions, not the 
     /answer-isolation\.md/,
   ]);
 });
+
+// v2.5.10 flash-app v17 failure-summary follow-ups (B2/C2/C3). These
+// assertions guard rules and counterexamples, not the missing original runs.
+
+test('derived-conclusion review compares each result and repairs both explanation and verdict', () => {
+  const rules = [paragraph(checklist, '17. 计算题是否列了已知量'), paragraph(playbooks, '6. 结果回检：')];
+  for (const text of rules) {
+    has(text, [
+      /预期结论、比例、数值或公式结果/, /题面数据及学生答案逐项比对/,
+      /不一致.*“不符”/, /不同比例不得.*“化简”或“约等于”/,
+      /推导与【判断】冲突/, /同步(?:修|更新)/, /不保留/,
+    ]);
+  }
+  assert.doesNotMatch(rules.join('\n'), /以推导为准/);
+  const quick = paragraph(checklist, '- 是否检查量纲、数量级');
+  has(quick, [
+    /结论相容性/, /题面数据及学生答案逐项比较/, /“不符”/,
+    /不同比例说成可相互“化简”或“约等于”/, /回查模型前提、计算与转录后同步修正/,
+    /不是保留矛盾或机械偏袒任一边/,
+  ]);
+});
+
+test('grading groups explicit annotations and checks a one-to-one answer coverage map', () => {
+  const grouping = paragraph(checklist, '- 判题先按原标注分组：');
+  has(grouping, [
+    /一定存在/, /不能确定/, /一定不存在/, /正确/, /错误/, /所属小问、空位/,
+    /空外但带明确标注和理由/, /不得重新归到别的空后误判/,
+    /同一内容也不得兼任两个独立作答点/, /归属确有歧义时/,
+    /不改变原标注、不替学生补答/, /最有利/, /解析首段说明理解口径/,
+  ]);
+  const coverage = paragraph(checklist, '- 作答覆盖逐项核对：');
+  has(coverage, [
+    /题面要求的小问.*学生实际覆盖位置/, /不能只比较作答点总数/,
+    /重复回答同一问/, /都不能冲抵另一问的漏项/, /漏答第 N 问.*第 N 个作答点/,
+    /单一整题【判断】.*只能判“错误”/, /可注明“不完整”/,
+    /不得以“部分正确”代替/, /分项正确仅在解析中说明/,
+    /带图判题/, /answer_slots.*不能代替学生答案覆盖检查/,
+  ]);
+  has(paragraph(read('SKILL.md'), '显式判题或评价学生答案时'), [
+    /单一整题【判断】.*有漏项只能判“错误”/,
+    /可注明“不完整”/, /不得以“部分正确”代替/, /不能改变整题判断/,
+  ]);
+  has(paragraph(checklist, '29. 判题前是否按学生原标注归组'), [
+    /补充说明.*未被改填到别的空/, /具体编号/, /明确为“错误”而非“部分正确”/, /带图答案/,
+  ]);
+});
