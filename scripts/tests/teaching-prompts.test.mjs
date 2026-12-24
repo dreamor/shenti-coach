@@ -275,3 +275,34 @@ test('v3.0.2 distinguishes frustration, ambiguity and explicit solution requests
   }
   assert.match(sampleReply('意图不清'), /提示.*解答/);
 });
+
+test('v3.0.3 B3: notice a missing response before coaching the next question', () => {
+  const intake = docs.get('SKILL.md').split('## 教学流程')[0];
+  assert.match(intake, /半答跳问.*无需批改请求.*累计回应.*先提醒一次.*等待.*不判对错、不代填/);
+  assert.match(examples, /答出两点.*____、____/);
+  assert.match(examples, /半答跳问.*肝糖原分解。第（2）问怎么答？/);
+  const reply = sampleReply('半答跳问');
+  assert.match(reply, /第（1）问.*答出两点.*一个来源.*？$/);
+  assert.doesNotMatch(reply, /第（2）问|胰岛素|食物|消化|糖异生|正确|错误|【判断】/);
+});
+
+test('v3.0.3 count explicit tasks, not inferred conditions or correct answers', () => {
+  const skill = docs.get('SKILL.md');
+  assert.match(skill, /明示空位、数量和并列任务.*换说法不重复计.*有误不算漏答/);
+  assert.match(skill, /推导的条件清单.*题面明示的作答数量.*不按参考答案条数报缺口/);
+  const checklist = docs.get('references/reading-checklist.md');
+  assert.match(checklist, /引导换问前.*前轮已答.*不重复计.*不叠加.*不与参考答案比对/);
+  assert.doesNotMatch(sampleReply('还在查漏'), /两条|齐了|只剩/);
+});
+
+test('v3.0.3 allow deferral and cumulative coverage without grading or blocking', () => {
+  const modes = docs.get('references/modes-and-input.md');
+  assert.match(modes, /半答跳问.*累计覆盖.*不等批改请求.*不.*同轮.*下一问/);
+  assert.match(modes, /明确优先顺序.*提醒后仍要求继续.*当轮转到指定小问.*起初只问.*要求停就停/);
+  for (const label of ['想先跳过', '分轮补充']) {
+    const reply = sampleReply(label);
+    assert.match(reply, /第（2）问/);
+    assert.doesNotMatch(reply, /先补|还差|答对|已掌握|【判断】/);
+  }
+  assert.match(docs.get('SKILL.md'), /主动暂缓.*尚未观察.*漏读.*待练.*不记为独立发现/);
+});
