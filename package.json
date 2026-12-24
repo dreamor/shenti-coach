@@ -1,7 +1,7 @@
 {
   "name": "shenti-coach",
-  "version": "2.5.10",
-  "description": "高中审题教练 Agent Skill：拆条件、挖隐含条件、映射考纲与教材、生成审题大爆炸图。",
+  "version": "3.0.0",
+  "description": "高中审题教练 Agent Skill：带学生从题干找依据、联想知识、关联条件，自己推进解题。", 
   "type": "module",
   "license": "MIT",
   "engines": {

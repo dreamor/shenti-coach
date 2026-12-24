@@ -11,7 +11,7 @@ const REFERENCE_FILES = new Set([
   'answer-isolation', 'batch-run', 'bigbang-image', 'blindspot-ledger', 'changelog',
   'example', 'experiment-checklist', 'liaoning-textbook-map', 'modes-and-input',
   'question-type-playbooks', 'reading-checklist', 'regression-suite', 'subject-libs',
-  'presentation-and-delivery', 'input-boundary',
+  'presentation-and-delivery', 'input-boundary', 'coaching-examples',
 ].map((name) => `references/${name}.md`));
 const DIRECTORIES = new Set([
   'assets', 'assets/badges', 'references', 'scripts', 'scripts/lib',

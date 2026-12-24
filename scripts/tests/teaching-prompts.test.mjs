@@ -65,12 +65,24 @@ test('novices practice one fixed reading action at a time', () => {
 test('short explanations remain direct and capable students can skip scaffolds', () => {
   eachDoc([
     /拆一下/,
-    /直接短讲解|直接给目标/,
+    /直接短讲解|直接给短分析|直接给目标/,
     /不会.*想学.*训练/,
     /已有能力|已展示能力|已展示的能力/,
     /不强示范|跳过示范/,
     /不强填表|不强示范、不强填表|跳过示范或填表|不强行改为训练/,
   ]);
+});
+
+test('default intake coaches one action, does not auto-grade a bare result or force a final answer', () => {
+  const skill = docs.get('SKILL.md');
+  // Founding intent: teach reading via the stem; correctness is not the goal.
+  assert.match(skill, /默认不代做、不要求交答案、不自动判题/);
+  assert.match(skill, /默认进入教练模式/);
+  assert.match(skill, /把一个有意义的判断交还学生/);
+  assert.match(skill, /这不是批改请求/);
+  assert.match(skill, /不自动判对错/);
+  assert.match(skill, /能说出有依据的下一步就可以收尾/);
+  assert.match(skill, /不要求算完、补齐所有空或提交最终答案/);
 });
 
 test('scaffolds teach one action and fade before independent assessment', () => {
