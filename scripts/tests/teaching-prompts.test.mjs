@@ -306,3 +306,17 @@ test('v3.0.3 allow deferral and cumulative coverage without grading or blocking'
   }
   assert.match(docs.get('SKILL.md'), /主动暂缓.*尚未观察.*漏读.*待练.*不记为独立发现/);
 });
+
+test('v3.0.4 image first turn is transcribe+confirm and host-independent', () => {
+  const skill = docs.get('SKILL.md');
+  assert.match(skill, /发图（照片\/截图）.*首轮只做转写与核对.*停下等待/);
+  assert.match(skill, /图片题先转写后教练.*禁止选项判定、最终数值、完整推导/);
+  assert.match(skill, /不依赖宿主或工具，纯文字客户端同样执行/);
+  const modes = docs.get('references/modes-and-input.md');
+  assert.match(modes, /两阶段（独立可用）.*阶段A读图只转写.*阶段B/);
+  assert.match(modes, /图依赖题不降级成纯文字.*口述/);
+  assert.match(docs.get('references/reading-checklist.md'), /图片首轮自检.*不依赖/);
+  assert.match(examples, /图片电路题：首轮只转写＋核对/);
+  const first = examples.split('### 图片电路题')[1].split('- **学生确认后**')[0];
+  assert.doesNotMatch(first, /欧姆定律|输出功率|向下运动|a到c|正确答案|选[ABCD]/);
+});
