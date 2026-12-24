@@ -320,3 +320,40 @@ test('v3.0.4 image first turn is transcribe+confirm and host-independent', () =>
   const first = examples.split('### 图片电路题')[1].split('- **学生确认后**')[0];
   assert.doesNotMatch(first, /欧姆定律|输出功率|向下运动|a到c|正确答案|选[ABCD]/);
 });
+
+test('v3.0.5 multi-part first turn stays on the current sub-question without pre-translating', () => {
+  const skill = docs.get('SKILL.md');
+  assert.match(skill, /多小问题目（如压轴题）首轮同样只处理当前小问.*不逐问列出各问目标.*可推关系或结构判定（如数列类型、公差）.*留给学生的翻译动作/);
+  assert.match(docs.get('references/modes-and-input.md'), /多小问题目首轮只处理当前小问.*不逐问列目标.*不点破数列类型、公差这类可推关系/);
+  assert.match(docs.get('references/reading-checklist.md'), /多小问题目首轮只处理当前小问，不逐问列目标或点破可推关系/);
+  const reply = sampleReply('多小问首轮');
+  assert.match(reply, /第（1）问/);
+  assert.doesNotMatch(reply, /第（2）问|第（3）问|公差|等差|等比/);
+  assert.equal((reply.match(/[？?]/g) ?? []).length, 1);
+});
+
+test('v3.0.5 image check asks one transcription-only question and uses $ delimiters', () => {
+  const skill = docs.get('SKILL.md');
+  assert.match(skill, /核对问题只核一处转写读数或连接，不复合双问，不问需计算推导的关系或数值.*也不把推导值写进问题或清单/);
+  assert.ok(skill.includes('数学公式一律用 $...$（行内）与 $$...$$（独立行）定界，不用 \\( \\) 或 \\[ \\]'));
+  const modes = docs.get('references/modes-and-input.md');
+  assert.match(modes, /核对问题只核一处转写读数或连接，不把两问合成一句，也不问需推导的关系或数值/);
+  assert.ok(modes.includes('公式定界符用 $...$／$$...$$，不用 \\( \\)／\\[ \\]'));
+  const checklist = docs.get('references/reading-checklist.md');
+  assert.match(checklist, /核对问题是否只有一个、只核一处转写？复合双问或把推导值写进问题（如“水平距离是否为 π”）都要删改/);
+  const graph = examples.split('### 图片函数图象题')[1];
+  assert.ok(graph, 'Missing function-graph image example');
+  const reply = graph.match(/：「([^」]+)」/)?.[1];
+  assert.ok(reply);
+  assert.equal((reply.match(/[？?]/g) ?? []).length, 1);
+  assert.doesNotMatch(reply, /水平距离|是不是 π/);
+});
+
+test('v3.0.5 diagnosis and wrap-up keep one question and affirm basis not values', () => {
+  const skill = docs.get('SKILL.md');
+  assert.match(skill, /核对、卡点诊断与收尾轮同样只问一个/);
+  assert.match(skill, /也不确认具体数值或中间结果（如“比值 2 是对的”）——肯定依据不等于肯定结果/);
+  assert.match(skill, /收尾至多带一个问题或一个可拒邀请，不连发两问/);
+  assert.match(docs.get('references/modes-and-input.md'), /诊断收尾同样只问一个问题或给一个可拒邀请.*不确认“比值 2 是对的”这类具体结果/);
+  assert.match(docs.get('references/reading-checklist.md'), /肯定依据不等于肯定结果.*收尾至多一问或可拒邀请，不连发两问/);
+});
