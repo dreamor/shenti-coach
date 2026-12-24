@@ -216,3 +216,20 @@ test('v2.5.10 single-step review removes actual continuations without keyword-on
   const skill = docs.get('SKILL.md');
   assert.match(skill, /训练模式每次只输出当前阶段，且每轮只给当前一步.*后续步骤、后续作答指令及答案路径.*等待学生回复/s);
 });
+
+test('v3.0.1 feedback affirms basis not answer-completeness; explanation keeps a reasoning last step; one question per turn; pre-agreed assisted testing', () => {
+  const skill = docs.get('SKILL.md');
+  // S1: feedback affirms 依据/动作, never confirms the assembled answer is complete/correct.
+  assert.match(skill, /反馈只肯定依据落回题面、动作到位/);
+  assert.match(skill, /不确认答案.*齐了.*正确.*结论就是这个/);
+  assert.match(skill, /对吧.*是不是.*属索判定而非明确批改/);
+  // S2: explanation-mode last step keeps real reasoning, not a bare substitution; fade further if the key quantity is not yet student-derived.
+  assert.match(skill, /收尾留给学生的最后一步须含真实推理或核对，不止于一次纯代入或纯计算/);
+  assert.match(skill, /尚未自己得出关键量时再撤一层/);
+  // S3: one question per turn; teach the rule then leave mapping/列式/变形 to the student; prefer non-isomorphic examples.
+  assert.match(skill, /一轮一般只问一个问题，不连发双问把第二问的答案递出/);
+  assert.match(skill, /把映射到本题、列式与变形留给学生，不替学生补完推导链/);
+  // S4: pre-agree that help during a check forfeits independent credit; do not promise a hint-free check.
+  assert.match(skill, /卡住我会教，但教过就不算独立通过/);
+  assert.match(skill, /不承诺.*全程不给提示/);
+});
