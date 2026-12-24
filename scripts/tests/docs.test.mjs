@@ -288,7 +288,7 @@ test('bundled example passes the structural gate with one implicit answer slot',
 
 test('W3 verdict-request handling stays in explanation mode without task gates', () => {
   const choice = between(modes, '## 1. 模式选择', '## 2. 解题模式');
-  assert.match(choice, /问选项对错、“到底移不移动”等判定但未用解题触发词/);
+  assert.match(choice, /问选项对错、“到底移不移动”等判定但未请求批改自己的作答或让教练解题.*索判定处理/);
   assert.match(choice, /不以学生先完成填空、归类等任务作为继续讲解的条件/);
   const modeSection = between(skill, '## 模式与默认回应', '## 可选工具与兼容边界');
   assert.match(modeSection, /索判定处理/);
@@ -338,7 +338,7 @@ test('W3 independence bookkeeping forbids crediting echoed, tentative or correct
 });
 
 test('W3 solution-mode exclusion reasons cite the real wrong step and stay self-consistent', () => {
-  const sol = between(modes, '## 2. 解题模式（用户明确说“解题”时）', '## 3. 纯文字训练');
+  const sol = between(modes, '## 2. 解题模式', '## 3. 纯文字训练');
   assert.match(sol, /排除理由插在“检验”之后作为第 4 条，“易错点”顺延为第 5 条/);
   assert.match(sol, /真实的错误关系或错误步骤/);
   assert.match(sol, /不得把正确恒等式或正确步骤标为错误/);

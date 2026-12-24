@@ -827,7 +827,7 @@ test('W5 behavior hardening closes assisted-wording and self-audit loopholes', (
   const accept = section(skillDoc, '### 6. 独立审题验收', '## 模式与默认回应');
   has(accept, [/assisted、提示下等限定语下同样不得记“做了一半\/一半完成”/, /疑问句接词不升格转述为完成动作/]);
   has(section(skillDoc, '7. **内部核对，外部给教学依据**', '8. **完整分析按需展开**'), [/不向学生输出关于自身合规的自证\/审计式旁白/, /合规核对只在内部完成/]);
-  const sol = section(modesDoc, '## 2. 解题模式（用户明确说“解题”时）', '## 3. 纯文字训练');
+  const sol = section(modesDoc, '## 2. 解题模式', '## 3. 纯文字训练');
   has(sol, [/机制注解须与所写错误关系在代数与量纲上可互推/, /不重复排除理由已给的内容/]);
 });
 

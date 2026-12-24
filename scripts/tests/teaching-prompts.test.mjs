@@ -233,3 +233,45 @@ test('v3.0.1 feedback affirms basis not answer-completeness; explanation keeps a
   assert.match(skill, /卡住我会教，但教过就不算独立通过/);
   assert.match(skill, /不承诺.*全程不给提示/);
 });
+
+// Inspect the sample reply, not the teacher's warning or the student's question.
+const examples = readFileSync(path.join(repoRoot, 'references/coaching-examples.md'), 'utf8');
+function sampleReply(label) {
+  const line = examples.split('\n').find(row => row.startsWith(`- **${label}**`));
+  const reply = line?.match(/→「([^」]+)」/)?.[1];
+  assert.ok(reply, `Missing coaching reply: ${label}`);
+  return reply;
+}
+
+test('v3.0.2 leaves coverage checks open instead of prescribing the whole set', () => {
+  assert.match(docs.get('SKILL.md'), /不报条件总数、不指定合并清单/);
+  const reply = sampleReply('还在查漏');
+  assert.match(reply, /目前找到的限制.*原式/);
+  assert.doesNotMatch(reply, /两条|齐了|只剩|x≠2|x≥1/);
+});
+
+test('v3.0.2 stopping acknowledges an observed action without a verdict or new task', () => {
+  assert.match(docs.get('SKILL.md'), /结束练习不代表答案通过.*不追加练习/);
+  const reply = sampleReply('要停了');
+  assert.match(reply, /区分了.*溶液/);
+  assert.doesNotMatch(reply, /放心交|没别的问题|答对|不变|再练|[？?]/);
+});
+
+test('v3.0.2 a definition example does not supply the hidden restriction', () => {
+  assert.match(docs.get('SKILL.md'), /尚未发现的限制.*换一种结构或只讲一般规则.*直接教学生明问的知识/);
+  const reply = sampleReply('只是不懂概念');
+  assert.match(reply, /输入范围/);
+  assert.doesNotMatch(reply, /1\/t|分母|除法|根号|非负/);
+});
+
+test('v3.0.2 distinguishes frustration, ambiguity and explicit solution requests', () => {
+  for (const file of ['SKILL.md', 'references/modes-and-input.md']) {
+    const text = docs.get(file);
+    assert.match(text, /挫败.*暂停|好烦.*暂停/);
+    assert.match(text, /想自己试.*只澄清一次/);
+    assert.match(text, /直接告诉我答案吧.*所问范围.*不要求重复口令/);
+    assert.match(text, /不要给答案.*(?:不授权|不是授权)/);
+    assert.doesNotMatch(text, /^触发词：解题、给答案/m);
+  }
+  assert.match(sampleReply('意图不清'), /提示.*解答/);
+});
