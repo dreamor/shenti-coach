@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import { repoRoot } from './helpers.mjs';
+import { readText } from './helpers.mjs';
 import { isReleaseSourcePath } from '../verify_package.mjs';
 
 // Text/fixture regression only. These assertions do not review science, run a
 // teaching model, or establish independent student learning. Teacher references
 // and historical PASS records may contain formulas that recommendations qualify.
-const read = (file) => readFileSync(path.join(repoRoot, file), 'utf8');
+const read = (file) => readText(file);
 const libs = read('references/subject-libs.md');
 const checklist = read('references/reading-checklist.md');
 const playbooks = read('references/question-type-playbooks.md');

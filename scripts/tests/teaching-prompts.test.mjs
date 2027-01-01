@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import { repoRoot } from './helpers.mjs';
+import { readText } from './helpers.mjs';
 
 // Text-structure regression only: these checks do not establish scientific
 // correctness, actual teaching behavior, or learning effects.
 // All inputs ship in the skill package; no checkout-only .github dependency.
 const sources = ['SKILL.md', 'references/reading-checklist.md', 'references/modes-and-input.md'];
-const docs = new Map(sources.map((file) => [file, readFileSync(path.join(repoRoot, file), 'utf8')]));
+const docs = new Map(sources.map((file) => [file, readText(file)]));
 
 test('experiment conclusion prompts separate evidence from the answer across modes', () => {
   const skill = docs.get('SKILL.md');
-  const isolation = readFileSync(path.join(repoRoot, 'references/answer-isolation.md'), 'utf8');
+  const isolation = readText('references/answer-isolation.md');
   assert.match(skill, /题面直接给出的观察.*需要读图比较的结果.*由结果推出的结论/);
   assert.match(skill, /未获完整解答授权.*哪组对照.*哪个指标.*核什么前提/);
   assert.match(skill, /不替学生读出待答的变化方向.*不把组间差异和处理因素合并/);
@@ -235,7 +233,7 @@ test('v3.0.1 feedback affirms basis not answer-completeness; explanation keeps a
 });
 
 // Inspect the sample reply, not the teacher's warning or the student's question.
-const examples = readFileSync(path.join(repoRoot, 'references/coaching-examples.md'), 'utf8');
+const examples = readText('references/coaching-examples.md');
 function sampleReply(label) {
   const line = examples.split('\n').find(row => row.startsWith(`- **${label}**`));
   const reply = line?.match(/→「([^」]+)」/)?.[1];
@@ -332,13 +330,13 @@ test('v3.0.5 multi-part first turn stays on the current sub-question without pre
   assert.equal((reply.match(/[？?]/g) ?? []).length, 1);
 });
 
-test('v3.0.5 image check asks one transcription-only question and uses $ delimiters', () => {
+test('v3.0.5 image check asks one transcription-only question and uses environment-adaptive delimiters', () => {
   const skill = docs.get('SKILL.md');
   assert.match(skill, /核对问题只核一处转写读数或连接，不复合双问，不问需计算推导的关系或数值.*也不把推导值写进问题或清单/);
-  assert.ok(skill.includes('数学公式一律用 $...$（行内）与 $$...$$（独立行）定界，不用 \\( \\) 或 \\[ \\]'));
+  assert.ok(skill.includes('数学公式一律用 LaTeX 输出，定界符按当前运行环境实际可渲染的写法选择'));
   const modes = docs.get('references/modes-and-input.md');
   assert.match(modes, /核对问题只核一处转写读数或连接，不把两问合成一句，也不问需推导的关系或数值/);
-  assert.ok(modes.includes('公式定界符用 $...$／$$...$$，不用 \\( \\)／\\[ \\]'));
+  assert.ok(modes.includes('公式定界符按当前环境实际可渲染的写法'));
   const checklist = docs.get('references/reading-checklist.md');
   assert.match(checklist, /核对问题是否只有一个、只核一处转写？复合双问或把推导值写进问题（如“水平距离是否为 π”）都要删改/);
   const graph = examples.split('### 图片函数图象题')[1];

@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { createTempDir, repoRoot, runScript } from './helpers.mjs';
+import { createTempDir, readText, repoRoot, runScript } from './helpers.mjs';
 
 // Only guard the approved reliability contracts and the bundled example.
 // This is not a general Markdown linter or a semantic review of generated answers.
-const read = (file) => readFileSync(path.join(repoRoot, file), 'utf8');
+const read = (file) => readText(file);
 const skill = read('SKILL.md');
 const libs = read('references/subject-libs.md');
 const isolation = read('references/answer-isolation.md');

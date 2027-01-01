@@ -1,0 +1,4 @@
+# Keep text files LF in every checkout (Windows included) so diffs and
+# text-based tests behave the same on all platforms. Binary assets are excluded.
+* text=auto eol=lf
+*.png binary

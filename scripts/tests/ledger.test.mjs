@@ -189,7 +189,9 @@ test('ledger CLI saves full local ledger only with explicit consent, stdout rema
   const saved = cli(ledger, { type: 'export' }, ['--save', filename, '--consent']);
   assert.equal(saved.status, 0, saved.stderr);
   assert.deepEqual(JSON.parse(readFileSync(filename, 'utf8')), ledger);
-  assert.equal(lstatSync(filename).mode & 0o777, 0o600);
+  // Windows does not keep POSIX mode bits (lstat reports 0o666), so 0600 is asserted only where it is enforceable.
+  if (process.platform === 'win32') assert.ok(lstatSync(filename).isFile());
+  else assert.equal(lstatSync(filename).mode & 0o777, 0o600);
   assert.deepEqual(JSON.parse(saved.stdout), action(ledger, 'export').view);
   assert.ok(!saved.stdout.includes('s_beta'));
   assert.deepEqual(readdirSync(directory), ['ledger.json']);
